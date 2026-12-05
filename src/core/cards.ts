@@ -140,14 +140,14 @@ export const CARDS: CardDef[] = [
   {
     id: 'cannon', name: '加农炮', cost: 3, kind: 'building', rarity: 'common',
     icon: 'assets/models/icons/building_cannon.png', model: 'building_cannon',
-    count: 1, hp: 450, dmg: 127, hitSpeed: 0.9, range: 5.5, radius: 0.55,
+    count: 1, hp: 450, dmg: 127, hitSpeed: 1.0, range: 5.5, radius: 0.55,
     targets: 'ground', lifetime: 30, deployTime: 1.0, scale: 1.0, height: 1.1,
     desc: '只打地面建筑的防守炮台，持续 30 秒。用来拉扯野猪和巨人。',
   },
   {
     id: 'minions', name: '亡灵', cost: 3, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_minion.png', model: 'unit_minion',
-    count: 3, hp: 90, dmg: 40, hitSpeed: 1.0, range: 2.0, speed: 1.6, radius: 0.2,
+    count: 3, hp: 90, dmg: 40, hitSpeed: 1.0, range: 2.5, speed: 1.6, radius: 0.2,
     targets: 'all', flying: true, deployTime: 1.0, scale: 0.9, height: 1.1,
     desc: '三只飞行小恶魔，速度快、能对空。怕箭雨和法师。',
   },
@@ -227,6 +227,7 @@ export function cardById(id: string): CardDef {
   if (!card) throw new Error(`unknown card ${id}`);
   return card;
 }
+
 
 
 

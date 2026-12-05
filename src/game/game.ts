@@ -146,7 +146,7 @@ export class Game implements BattleContext {
     for (const side of [-1, 1] as const) {
       const pocket = new THREE.Mesh(
         new THREE.PlaneGeometry(7.2, 7.2),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false, color: 0xffc85a, blending: THREE.AdditiveBlending, toneMapped: false }),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.44, depthWrite: false, depthTest: false, color: 0xffc85a, blending: THREE.AdditiveBlending, toneMapped: false }),
       );
       pocket.rotation.x = -Math.PI / 2;
       pocket.position.set(side * 5, 0.19, -5.6);

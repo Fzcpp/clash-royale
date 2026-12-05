@@ -7,7 +7,7 @@
 <title>皇室战争 3D · 低模卡牌对战</title>
 <meta name="description" content="非官方低多边形同人复刻：八张卡组、圣水循环、双塔与国王塔、三分钟常规赛与加时赛。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24h20l-1-11-4 4-2-9-3 7-3-7-2 9-4-4-1 11Z' fill='%23f4c44d'/%3E%3Crect x='5' y='25' width='22' height='4' rx='1' fill='%23b8862d'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="ui/game.css?v=9">
+<link rel="stylesheet" href="ui/game.css?v=10">
 <script>
   // 深链：?battle=1 可直接进入对战（调试用），先藏住菜单避免闪烁。
   if (new URLSearchParams(location.search).has('battle')) document.documentElement.classList.add('boot-battle');
@@ -148,7 +148,7 @@
     </article>
     <article class="help-card">
       <h2><i>5</i> 关键机制</h2>
-      <p><b>只攻建筑</b>的巨人、野猪骑士会无视小兵直冲塔；<b>范围伤害</b>克制人海；<b>对空</b>单位才能打飞龙和亡灵。公主塔倒下后，该侧国王塔会苏醒开火。</p>
+      <p><b>只攻建筑</b>的巨人、野猪骑士会无视小兵直冲塔；<b>范围伤害</b>克制人海；<b>对空</b>单位才能打飞龙和亡灵。公主塔倒下后，该侧国王塔苏醒，并开放一块敌方半场的<b>口袋部署区</b>；加时结束按双方<b>最弱皇家塔</b>剩余血量判定。</p>
     </article>
     <article class="help-card">
       <h2><i>6</i> 操作</h2>
@@ -258,9 +258,10 @@
 <div class="toast" id="toast" hidden></div>
 <div class="screen-flash" id="flash" aria-hidden="true"></div>
 
-<script type="module" src="demo/game.js?v=9"></script>
+<script type="module" src="demo/game.js?v=10"></script>
 </body>
 </html>
+
 
 
 

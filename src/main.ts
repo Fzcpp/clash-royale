@@ -441,6 +441,9 @@ function handleGameEvent(event: GameEvent): void {
       break;
     case 'tower':
       flash();
+      if (event.towerType === 'princess' && event.team === 1) {
+        showToast('敌方公主塔倒下 · 我方口袋部署区已开放');
+      }
       break;
     case 'selection':
       document.body.classList.toggle('placing', event.index >= 0);
