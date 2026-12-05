@@ -160,12 +160,15 @@ function sideOf(name: string): 'l' | 'r' | null {
  * required: each mesh is baked into a joint group positioned at its natural
  * pivot (hips, shoulders, wing roots), then rotated procedurally.
  */
+export type AttackStyle = 'slash' | 'thrust' | 'shoot' | 'cast' | 'throw' | 'smash';
+
 export class UnitRig {
   readonly root = new THREE.Group();
   readonly body = new THREE.Group();
   readonly joints = new Map<JointName, Joint>();
   readonly height: number;
   private model: THREE.Object3D;
+  private attackStyle: AttackStyle;
   private phase = Math.random() * Math.PI * 2;
   private t = Math.random() * 10;
   private state: 'idle' | 'walk' | 'attack' | 'die' = 'idle';
@@ -175,8 +178,9 @@ export class UnitRig {
   private target = new Map<JointName, THREE.Euler>();
   private bob = 0;
 
-  constructor(model: THREE.Object3D) {
+  constructor(model: THREE.Object3D, attackStyle: AttackStyle = 'slash') {
     this.model = model;
+    this.attackStyle = attackStyle;
     model.updateMatrixWorld(true);
     this.root.add(this.body);
     this.body.add(model);
@@ -302,7 +306,13 @@ export class UnitRig {
       if (n.startsWith('arm_')) {
         const side = n.endsWith('_l') ? 'l' : 'r';
         attach(p, side === 'l' ? armL : armR, armPivots[side]);
+      } else if (n.startsWith('hand_')) {
+        const side = n.endsWith('_l') ? 'l' : 'r';
+        attach(p, side === 'l' ? armL : armR, armPivots[side]);
       } else if (n.startsWith('leg_')) {
+        const side = n.endsWith('_l') ? 'l' : 'r';
+        attach(p, side === 'l' ? legL : legR, legPivots[side]);
+      } else if (n.startsWith('foot_')) {
         const side = n.endsWith('_l') ? 'l' : 'r';
         attach(p, side === 'l' ? legL : legR, legPivots[side]);
       } else if (n.startsWith('weapon') || n.startsWith('shield')) {
@@ -369,8 +379,37 @@ export class UnitRig {
     if (attack) {
       const wind = Math.min(1, this.attackT / 0.18);
       const hit = Math.max(0, 1 - Math.abs(this.attackT - 0.26) / 0.2);
-      target('armR', -1.6 * wind + 2.4 * hit, 0, 0);
-      target('torso', 0.12 * hit, -0.08 * hit, 0);
+      switch (this.attackStyle) {
+        case 'thrust':
+          target('armR', -0.85 * wind + 1.45 * hit, 0, 0);
+          target('armL', -0.35 * wind, 0, 0.1);
+          target('torso', 0.16 * hit, -0.1 * hit, 0);
+          break;
+        case 'shoot':
+          target('armR', -1.25 * wind, 0, 0);
+          target('armL', -0.65 * wind, 0, 0.12);
+          target('torso', -0.04 * wind, 0.05 * wind, 0);
+          break;
+        case 'cast':
+          target('armR', -2.15 * wind, 0, 0.05);
+          target('armL', -0.75 * wind, 0, -0.08);
+          target('torso', -0.09 * wind, 0.06 * wind, 0);
+          break;
+        case 'throw':
+          target('armR', -2.35 * wind + 1.6 * hit, 0, 0);
+          target('armL', -0.4 * wind, 0, 0);
+          target('torso', 0.12 * hit, -0.12 * hit, 0);
+          break;
+        case 'smash':
+          target('armR', -1.9 * wind + 2.8 * hit, 0, 0);
+          target('armL', -1.7 * wind + 2.4 * hit, 0, 0);
+          target('torso', 0.2 * hit, 0, 0);
+          break;
+        default:
+          target('armR', -1.6 * wind + 2.4 * hit, 0, 0);
+          target('torso', 0.12 * hit, -0.08 * hit, 0);
+          break;
+      }
     }
     this.bob = walk ? Math.abs(Math.sin(this.phase)) * 0.035 : Math.sin(this.t * 1.6) * 0.012;
     this.body.position.y = this.bob;
@@ -398,6 +437,7 @@ export class UnitRig {
     });
   }
 }
+
 
 
 

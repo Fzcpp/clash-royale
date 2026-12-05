@@ -29,6 +29,8 @@ export class Effects {
   private slashPool: THREE.Mesh[] = [];
   private texts: { sprite: THREE.Sprite; life: number; maxLife: number; vy: number }[] = [];
   private textPool: THREE.Sprite[] = [];
+  private bolts: { mesh: THREE.Mesh; life: number; maxLife: number }[] = [];
+  private boltPool: THREE.Mesh[] = [];
 
   constructor() {
     this.pos = new Float32Array(this.max * 3);
@@ -213,6 +215,30 @@ export class Effects {
     this.texts.push({ sprite, life: 0.7, maxLife: 0.7, vy: 0.9 });
   }
 
+  /** Jagged-looking lightning strike made from a few tapered segments. */
+  lightning(x: number, z: number, color = 0x9fe9ff): void {
+    for (let i = 0; i < 3; i += 1) {
+      let mesh = this.boltPool.pop();
+      if (!mesh) {
+        mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.07, 7.2, 5),
+          new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+        );
+        mesh.renderOrder = 8;
+        this.group.add(mesh);
+      }
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(color);
+      mat.opacity = 0.9;
+      mesh.position.set(x + (Math.random() - 0.5) * 0.5, 3.6, z + (Math.random() - 0.5) * 0.5);
+      mesh.rotation.z = (Math.random() - 0.5) * 0.16;
+      mesh.rotation.x = (Math.random() - 0.5) * 0.16;
+      mesh.scale.set(1, 0.8 + Math.random() * 0.35, 1);
+      mesh.visible = true;
+      this.bolts.push({ mesh, life: 0.16, maxLife: 0.16 });
+    }
+  }
+
   update(dt: number): void {
     // particles
     let w = 0;
@@ -299,6 +325,18 @@ export class Effects {
         this.texts.splice(i, 1);
       }
     }
+
+    for (let i = this.bolts.length - 1; i >= 0; i -= 1) {
+      const b = this.bolts[i];
+      b.life -= dt;
+      const k = 1 - Math.max(0, b.life / b.maxLife);
+      (b.mesh.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - k);
+      if (b.life <= 0) {
+        b.mesh.visible = false;
+        this.boltPool.push(b.mesh);
+        this.bolts.splice(i, 1);
+      }
+    }
   }
 
   clear(): void {
@@ -319,6 +357,11 @@ export class Effects {
       this.textPool.push(t.sprite);
     }
     this.texts.length = 0;
+    for (const b of this.bolts) {
+      b.mesh.visible = false;
+      this.boltPool.push(b.mesh);
+    }
+    this.bolts.length = 0;
     this.geometry.attributes.position.needsUpdate = true;
     this.geometry.attributes.aAlpha.needsUpdate = true;
   }

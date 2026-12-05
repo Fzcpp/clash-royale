@@ -195,10 +195,20 @@ def knight():
         box("pauldron_r", 0.13, 0.20, 0.09, 0.23, 0, 0.66, "metal", C["steel"], bevel=0.02),
         box("belt", 0.37, 0.25, 0.06, 0, 0, 0.38, "leather", C["leather_dark"]),
         box("team_tabard", 0.22, 0.02, 0.26, 0, 0.135, 0.42, "team", C["blue"]),
+        box("cape", 0.34, 0.03, 0.40, 0, -0.145, 0.36, "team", C["blue"], bevel=0.02, rot=(6, 0, 0)),
+        box("chest_plate", 0.32, 0.04, 0.20, 0, 0.125, 0.50, "metal", C["steel"], bevel=0.02),
+        box("tabard_cross_v", 0.035, 0.025, 0.18, 0, 0.148, 0.46, "metal", C["gold"]),
+        box("tabard_cross_h", 0.15, 0.025, 0.035, 0, 0.148, 0.52, "metal", C["gold"]),
+        box("glove_l", 0.10, 0.10, 0.08, -0.225, 0, 0.42, "leather", C["leather_dark"]),
+        box("glove_r", 0.10, 0.10, 0.08, 0.225, 0, 0.42, "leather", C["leather_dark"]),
     ]
     L += eye("eye_l", -0.055, 0.125, 0.87, 0.035) + eye("eye_r", 0.055, 0.125, 0.87, 0.035)
     L += sword(z=0.50)
     L += shield()
+    L += [
+        box("shield_cross_v", 0.035, 0.025, 0.26, -0.30, 0.07, 0.39, "metal", C["gold"]),
+        box("shield_cross_h", 0.20, 0.025, 0.035, -0.30, 0.07, 0.54, "metal", C["gold"]),
+    ]
     write("unit_knight", L)
 
 
@@ -210,14 +220,22 @@ def archer():
     L += [
         cone("hood", 0.20, 0.06, 0.26, 0, -0.01, 0.94, "cloth", C["green_dark"], segs=8),
         box("hood_brim", 0.28, 0.26, 0.06, 0, 0, 0.965, "cloth", C["green_dark"], bevel=0.02),
+        box("hair", 0.18, 0.10, 0.16, 0, -0.08, 0.80, "hair", C["gold_dark"]),
         box("quiver", 0.08, 0.10, 0.30, 0.12, -0.17, 0.42, "leather", C["leather"], rot=(12, 0, 0)),
         box("team_sash", 0.32, 0.02, 0.06, 0, 0.135, 0.55, "team", C["blue"]),
+        box("chest_strap", 0.05, 0.03, 0.28, 0.06, 0.13, 0.46, "leather", C["leather_dark"], rot=(0, 0, 18)),
+        box("boot_l", 0.12, 0.14, 0.08, -0.09, 0.01, 0, "leather", C["leather_dark"]),
+        box("boot_r", 0.12, 0.14, 0.08, 0.09, 0.01, 0, "leather", C["leather_dark"]),
+        box("glove_l", 0.08, 0.08, 0.07, -0.20, 0, 0.44, "leather", C["leather_dark"]),
+        box("glove_r", 0.08, 0.08, 0.07, 0.30, 0.06, 0.50, "leather", C["leather_dark"]),
     ]
     L += eye("eye_l", -0.05, 0.115, 0.86, 0.03) + eye("eye_r", 0.05, 0.115, 0.86, 0.03)
     # bow in the right hand (YZ plane)
     L += [
         tube("weapon_bow", [(0.31, 0.10, 0.32), (0.33, 0.20, 0.48), (0.31, 0.12, 0.68)], r=0.018, material="wood", color=C["wood"]),
         box("weapon_string", 0.012, 0.012, 0.34, 0.31, 0.07, 0.33, "cloth", C["white"]),
+        box("weapon_arrow", 0.016, 0.35, 0.016, 0.31, 0.10, 0.48, "wood", C["wood"]),
+        cone("weapon_arrowhead", 0.03, 0.0, 0.08, 0.31, 0.28, 0.46, "metal", C["steel"], segs=4),
     ]
     write("unit_archer", L)
 
@@ -289,6 +307,14 @@ def giant():
         box("belt", 0.64, 0.42, 0.12, 0, 0, 0.58, "leather", C["leather_dark"]),
         box("team_band", 0.63, 0.02, 0.10, 0, 0.20, 0.74, "team", C["blue"]),
         box("brow", 0.28, 0.04, 0.05, 0, 0.165, 1.40, "hair", C["leather_dark"]),
+        box("chest_strap", 0.12, 0.04, 0.50, -0.18, 0.19, 0.74, "leather", C["leather_dark"], rot=(0, 0, -18)),
+        box("chest_hair", 0.22, 0.025, 0.16, 0, 0.205, 0.96, "hair", C["leather_dark"]),
+        box("hand_l", 0.20, 0.18, 0.18, -0.40, 0.02, 0.50, "skin", C["skin"], bevel=0.02),
+        box("hand_r", 0.20, 0.18, 0.18, 0.40, 0.02, 0.50, "skin", C["skin"], bevel=0.02),
+        box("wrist_l", 0.22, 0.20, 0.08, -0.40, 0.02, 0.62, "leather", C["leather"], bevel=0.02),
+        box("wrist_r", 0.22, 0.20, 0.08, 0.40, 0.02, 0.62, "leather", C["leather"], bevel=0.02),
+        box("foot_l", 0.24, 0.28, 0.12, -0.16, 0.03, 0, "leather", C["leather_dark"], bevel=0.02),
+        box("foot_r", 0.24, 0.28, 0.12, 0.16, 0.03, 0, "leather", C["leather_dark"], bevel=0.02),
     ]
     L += eye("eye_l", -0.075, 0.16, 1.35, 0.045) + eye("eye_r", 0.075, 0.16, 1.35, 0.045)
     write("unit_giant", L)
@@ -495,6 +521,14 @@ def mini_pekka():
         box("pauldron_r", 0.14, 0.22, 0.10, 0.25, 0, 0.68, "metal", C["steel_dark"], bevel=0.02),
         box("chest_light", 0.16, 0.025, 0.10, 0, 0.13, 0.60, "team", C["blue"], bevel=0.01),
         box("belt", 0.40, 0.27, 0.06, 0, 0, 0.40, "leather", C["leather_dark"]),
+        cone("shoulder_spike_l", 0.07, 0.01, 0.16, -0.30, 0, 0.80, "metal", C["steel"], segs=4),
+        cone("shoulder_spike_r", 0.07, 0.01, 0.16, 0.30, 0, 0.80, "metal", C["steel"], segs=4),
+        box("knee_l", 0.15, 0.14, 0.08, -0.10, 0.02, 0.18, "metal", C["steel"], bevel=0.01),
+        box("knee_r", 0.15, 0.14, 0.08, 0.10, 0.02, 0.18, "metal", C["steel"], bevel=0.01),
+        box("chest_core", 0.08, 0.03, 0.08, 0, 0.15, 0.62, "core", C["teal"], bevel=0.01),
+    ]
+    L += [
+        sphere("core_glow", 0.055, 0, 0.16, 0.66, "core", C["teal"], emissive=C["teal"]),
     ]
     L += eye("eye_l", -0.055, 0.13, 0.91, 0.045, C["teal"]) + eye("eye_r", 0.055, 0.13, 0.91, 0.045, C["teal"])
     # A heavier version of the knight's sword.
@@ -515,17 +549,24 @@ def bomber():
     )
     L += [
         box("cap", 0.26, 0.24, 0.10, 0, 0, 1.00, "leather", C["leather_dark"], bevel=0.02),
+        box("cap_brim", 0.28, 0.26, 0.04, 0, 0.04, 0.97, "leather", C["leather_dark"], bevel=0.01),
         box("goggle_l", 0.07, 0.03, 0.07, -0.06, 0.115, 0.94, "metal", C["gold"], bevel=0.01),
         box("goggle_r", 0.07, 0.03, 0.07, 0.06, 0.115, 0.94, "metal", C["gold"], bevel=0.01),
+        box("goggle_bridge", 0.06, 0.02, 0.03, 0, 0.12, 0.94, "metal", C["gold"]),
         box("team_scarf", 0.27, 0.02, 0.06, 0, 0.10, 0.56, "team", C["blue"]),
         box("ribs", 0.26, 0.16, 0.04, 0, 0, 0.52, "bone", C["bone"]),
         box("ribs2", 0.24, 0.16, 0.04, 0, 0, 0.60, "bone", C["bone"]),
+        box("backpack", 0.22, 0.12, 0.22, 0, -0.13, 0.48, "leather", C["leather"], bevel=0.02),
+        sphere("back_bomb", 0.10, 0.12, -0.18, 0.53, "metal", C["black"]),
+        cyl("back_fuse", 0.012, 0.10, 0.12, -0.18, 0.63, "rope", C["gold"], segs=5),
+        box("boot_l", 0.11, 0.13, 0.075, -0.09, 0.01, 0, "leather", C["leather_dark"]),
+        box("boot_r", 0.11, 0.13, 0.075, 0.09, 0.01, 0, "leather", C["leather_dark"]),
     ]
     L += eye("eye_l", -0.05, 0.09, 0.88, 0.035, C["black"]) + eye("eye_r", 0.05, 0.09, 0.88, 0.035, C["black"])
     L += [
-        sphere("weapon_bomb", 0.13, 0.32, 0.10, 0.42, "metal", C["black"]),
-        cyl("weapon_fuse", 0.014, 0.14, 0.32, 0.10, 0.54, "rope", C["gold"], segs=5),
-        sphere("weapon_spark", 0.04, 0.32, 0.10, 0.69, "orb", C["orange"], emissive=C["orange"]),
+        sphere("weapon_bomb", 0.15, 0.32, 0.10, 0.42, "metal", C["black"]),
+        cyl("weapon_fuse", 0.016, 0.16, 0.32, 0.10, 0.55, "rope", C["gold"], segs=5),
+        sphere("weapon_spark", 0.045, 0.32, 0.10, 0.72, "orb", C["orange"], emissive=C["orange"]),
     ]
     write("unit_bomber", L)
 
@@ -534,15 +575,21 @@ def balloon():
     L = [
         # Envelope and rigging. Team material makes the whole balloon red/blue.
         "envelope = revolve([(0.0, 1.00), (0.32, 1.08), (0.56, 1.30), (0.64, 1.58), (0.56, 1.88), (0.34, 2.08), (0.0, 2.16)], segs=12) | mat(\"team\", color=(0.16,0.38,0.72), roughness=0.8)",
+        "band_low = torus(0.59, 0.023) | move(0, 0, 1.31) | mat(\"trim\", color=(0.88,0.67,0.24), roughness=0.45, metallic=0.35)",
+        "band_high = torus(0.49, 0.019) | move(0, 0, 1.82) | mat(\"trim\", color=(0.88,0.67,0.24), roughness=0.45, metallic=0.35)",
         cyl("basket", 0.24, 0.40, 0, 0, 0.24, "wood", C["wood"], segs=8),
         box("basket_rim", 0.52, 0.52, 0.06, 0, 0, 0.62, "wood", C["wood_dark"], bevel=0.02),
-        box("pilot_head", 0.18, 0.17, 0.18, 0, 0, 0.68, "bone", C["bone"], bevel=0.02),
-        box("pilot_scarf", 0.20, 0.02, 0.06, 0, 0.09, 0.72, "team", C["blue"]),
+        box("pilot_body", 0.22, 0.18, 0.24, 0, 0, 0.66, "bone", C["bone"], bevel=0.02),
+        box("pilot_head", 0.18, 0.17, 0.18, 0, 0, 0.88, "bone", C["bone"], bevel=0.02),
+        box("pilot_arm_l", 0.06, 0.07, 0.20, -0.14, 0.02, 0.68, "bone", C["bone"]),
+        box("pilot_arm_r", 0.06, 0.07, 0.20, 0.14, 0.02, 0.68, "bone", C["bone"]),
+        box("pilot_scarf", 0.22, 0.02, 0.06, 0, 0.10, 0.72, "team", C["blue"]),
+        box("sack_1", 0.13, 0.12, 0.12, -0.18, 0.05, 0.25, "leather", C["leather"]),
+        box("sack_2", 0.12, 0.11, 0.11, 0.17, -0.04, 0.26, "leather", C["leather_dark"]),
         sphere("bomb", 0.12, 0, 0, 0.12, "metal", C["black"]),
         cyl("fuse", 0.013, 0.12, 0, 0, 0.23, "rope", C["gold"], segs=5),
         sphere("fuse_spark", 0.035, 0, 0, 0.37, "orb", C["orange"], emissive=C["orange"]),
-        box("sack_1", 0.13, 0.12, 0.12, -0.18, 0.05, 0.25, "leather", C["leather"]),
-        box("sack_2", 0.12, 0.11, 0.11, 0.17, -0.04, 0.26, "leather", C["leather_dark"]),
+        box("team_flag", 0.20, 0.02, 0.14, 0.18, 0, 2.05, "team", C["blue"], bevel=0.01),
     ]
     L += [
         tube("rope_1", [(-0.22, -0.02, 0.58), (-0.34, -0.02, 1.05)], 0.012, "rope", C["leather_dark"]),
@@ -550,7 +597,7 @@ def balloon():
         tube("rope_3", [(-0.02, 0.20, 0.58), (-0.02, 0.28, 1.05)], 0.012, "rope", C["leather_dark"]),
         tube("rope_4", [(-0.02, -0.22, 0.58), (-0.02, -0.30, 1.05)], 0.012, "rope", C["leather_dark"]),
     ]
-    L += eye("eye_l", -0.045, 0.09, 0.83, 0.025, C["black"]) + eye("eye_r", 0.045, 0.09, 0.83, 0.025, C["black"])
+    L += eye("eye_l", -0.045, 0.095, 0.90, 0.025, C["black"]) + eye("eye_r", 0.045, 0.095, 0.90, 0.025, C["black"])
     write("unit_balloon", L)
 
 
@@ -728,6 +775,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

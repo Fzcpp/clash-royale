@@ -2,11 +2,19 @@ import * as THREE from 'three';
 import type { CardDef, Team } from '../core/cards';
 import type { AudioEngine } from './audio';
 import type { Effects } from './effects';
-import { getBlobShadowTexture, instantiate } from './modelLib';
-import { UnitRig } from './modelLib';
+import { getBlobShadowTexture, instantiate, UnitRig, type AttackStyle } from './modelLib';
 import { ARENA } from './arena';
 
 let nextId = 1;
+
+function attackStyleFor(cardId: string): AttackStyle {
+  if (cardId === 'archers' || cardId === 'musketeer') return 'shoot';
+  if (cardId === 'wizard' || cardId === 'witch' || cardId === 'dragon') return 'cast';
+  if (cardId === 'bomber') return 'throw';
+  if (cardId === 'giant') return 'smash';
+  if (cardId === 'prince' || cardId === 'hog') return 'thrust';
+  return 'slash';
+}
 
 export interface BattleContext {
   scene: THREE.Scene;
@@ -99,6 +107,7 @@ export class Tower {
   private barHeight: number;
   private flash = 0;
   private recoil = 0;
+  private deathAge = 0;
 
   constructor(ctx: BattleContext, team: Team, type: 'princess' | 'king', x: number, z: number) {
     this.ctx = ctx;
@@ -154,7 +163,14 @@ export class Tower {
   }
 
   update(dt: number): void {
-    if (this.dead) return;
+    if (this.dead) {
+      this.deathAge += dt;
+      if (this.deathAge < 12 && Math.random() < dt * 2.2) {
+        this.ctx.effects.spawn(this.x + (Math.random() - 0.5) * 0.7, 0.4, this.z + (Math.random() - 0.5) * 0.7, 1, new THREE.Color(0x3c3a35), { speed: 0.35, up: 1.1, size: 0.35, life: 1.2, gravity: -0.2, spread: 0.2 });
+        if (Math.random() < 0.25) this.ctx.effects.spawn(this.x, 0.5, this.z, 1, new THREE.Color(0xff8a3a), { speed: 0.4, up: 1.2, size: 0.12, life: 0.5, gravity: 0.5 });
+      }
+      return;
+    }
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt * 5);
       this.model.position.y = Math.sin(this.flash * 40) * 0.035;
@@ -301,7 +317,7 @@ export class Unit {
     this.z = Math.max(-ARENA.halfLength + this.radius, Math.min(ARENA.halfLength - this.radius, z));
 
     const scale = (card.scale ?? 1) * (card.kind === 'troop' ? 0.97 + Math.random() * 0.06 : 1);
-    this.rig = new UnitRig(instantiate(card.model!, team, scale));
+    this.rig = new UnitRig(instantiate(card.model!, team, scale), attackStyleFor(card.id));
     this.group.add(this.rig.root);
     this.group.position.set(this.x, 0, this.z);
     ctx.scene.add(this.group);
@@ -901,6 +917,7 @@ export class SpellCast {
       }
       this.ctx.effects.spawn(this.x, 0.7, this.z, 42, new THREE.Color(0x9fe9ff), { speed: 5.5, up: 5.5, size: 0.16, life: 0.5, gravity: 2, spread: 0.5 });
       this.ctx.effects.explosion(this.x, 0.5, this.z, 1.2, false);
+      this.ctx.effects.lightning(this.x, this.z);
       this.ctx.effects.ring(this.x, this.z, 0.4, spell.radius * 1.15, 0x8fe6ff, 0.45);
       this.ctx.audio.play('zap');
     } else {
@@ -925,6 +942,9 @@ export class SpellCast {
     this.ctx.scene.remove(this.light);
   }
 }
+
+
+
 
 
 
