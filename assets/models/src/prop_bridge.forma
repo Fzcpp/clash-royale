@@ -1,0 +1,8 @@
+units("m")
+deck = box(2.800, 4.400, 0.240) | bevel(all, 0.030) | move(0.000, 0.000, 0.120) | mat("stone", color=(0.480, 0.500, 0.520), roughness=0.80, metallic=0.00)
+rail_l = box(0.180, 4.400, 0.340) | bevel(all, 0.020) | move(-1.310, 0.000, 0.370) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)
+rail_r = box(0.180, 4.400, 0.340) | bevel(all, 0.020) | move(1.310, 0.000, 0.370) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)
+post_l1 = box(0.240, 0.240, 0.600) | bevel(all, 0.020) | move(-1.310, -2.050, 0.500) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)
+post_l2 = box(0.240, 0.240, 0.600) | bevel(all, 0.020) | move(-1.310, 2.050, 0.500) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)
+post_r1 = box(0.240, 0.240, 0.600) | bevel(all, 0.020) | move(1.310, -2.050, 0.500) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)
+post_r2 = box(0.240, 0.240, 0.600) | bevel(all, 0.020) | move(1.310, 2.050, 0.500) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)

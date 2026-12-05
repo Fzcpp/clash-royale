@@ -1,0 +1,8 @@
+units("m")
+base = box(0.860, 0.860, 0.200) | bevel(all, 0.040) | move(0.000, 0.000, 0.100) | mat("wood", color=(0.270, 0.180, 0.100), roughness=0.80, metallic=0.00)
+wheel_l = cyl(0.300, 0.120, segs=12, axis=x) | move(-0.400, 0.000, 0.240) | mat("wood", color=(0.420, 0.280, 0.160), roughness=0.75, metallic=0.00)
+wheel_r = cyl(0.300, 0.120, segs=12, axis=x) | move(0.400, 0.000, 0.240) | mat("wood", color=(0.420, 0.280, 0.160), roughness=0.75, metallic=0.00)
+carriage = box(0.520, 0.700, 0.240) | bevel(all, 0.030) | move(0.000, 0.000, 0.320) | mat("wood", color=(0.440, 0.300, 0.160), roughness=0.80, metallic=0.00)
+barrel = cyl(0.150, 0.900, segs=12, axis=y) | rot(0.0, 0.0, 0.0) | move(0.000, 0.180, 0.950) | mat("metal", color=(0.240, 0.270, 0.320), roughness=0.75, metallic=0.00)
+muzzle = cyl(0.190, 0.120, segs=12, axis=y) | move(0.000, 0.660, 0.560) | mat("metal", color=(0.300, 0.340, 0.400), roughness=0.75, metallic=0.00)
+team_stripe = box(0.540, 0.020, 0.100) | move(0.000, 0.360, 0.350) | mat("team", color=(0.160, 0.380, 0.720), roughness=0.80, metallic=0.00)

@@ -1,0 +1,8 @@
+node_modules/
+demo/
+site/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+assets/models/previews/

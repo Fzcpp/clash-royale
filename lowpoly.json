@@ -1,0 +1,17 @@
+{
+  "$schema": "https://fzcpp.github.io/lowpoly-game/lowpoly.schema.json",
+  "id": "clash-royale",
+  "title": "皇室战争 3D",
+  "subtitle": "LOWPOLY CLASH · 八卡圣水对决",
+  "description": "非官方低模同人复刻：组建八张卡组，靠圣水循环、桥头攻防和皇冠裁决击破对手。三分钟常规赛、双倍圣水与加时赛，一座国王塔就是终局。",
+  "tags": ["卡牌", "策略", "塔防", "3D", "单人"],
+  "status": "playable",
+  "entry": "game.html",
+  "cover": "cover.jpg",
+  "accent": "#f4c44d",
+  "featured": true,
+  "order": 20,
+  "players": "1 人",
+  "genre": "卡牌塔防",
+  "repo": "https://github.com/Fzcpp/clash-royale"
+}

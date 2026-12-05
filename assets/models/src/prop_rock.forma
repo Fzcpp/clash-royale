@@ -1,0 +1,4 @@
+units("m")
+rock_a = box(1.100, 0.900, 0.660) | bevel(all, 0.140) | move(0.000, 0.000, 0.330) | mat("stone", color=(0.300, 0.320, 0.350), roughness=0.80, metallic=0.00)
+rock_b = box(0.620, 0.540, 0.440) | bevel(all, 0.100) | rot(0.0, 18.0, 0.0) | move(0.500, 0.160, 0.280) | mat("stone", color=(0.480, 0.500, 0.520), roughness=0.80, metallic=0.00)
+rock_c = box(0.380, 0.340, 0.280) | bevel(all, 0.080) | move(-0.460, -0.100, 0.140) | mat("stone", color=(0.620, 0.640, 0.660), roughness=0.80, metallic=0.00)

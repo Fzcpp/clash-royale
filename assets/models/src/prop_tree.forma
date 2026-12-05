@@ -1,0 +1,5 @@
+units("m")
+trunk = cyl(0.180, 1.200, segs=7, axis=z) | move(0.000, 0.000, 0.600) | mat("wood", color=(0.270, 0.180, 0.100), roughness=0.75, metallic=0.00)
+leaf_1 = cone(1.050, 0.100, 1.200, segs=7) | move(0.000, 0.000, 1.600) | mat("leaf", color=(0.120, 0.300, 0.140), roughness=0.80, metallic=0.00)
+leaf_2 = cone(0.820, 0.060, 1.000, segs=7) | move(0.000, 0.000, 2.200) | mat("leaf", color=(0.220, 0.480, 0.200), roughness=0.80, metallic=0.00)
+leaf_3 = cone(0.550, 0.020, 0.800, segs=7) | move(0.000, 0.000, 2.720) | mat("leaf", color=(0.120, 0.300, 0.140), roughness=0.80, metallic=0.00)

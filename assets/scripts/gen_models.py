@@ -1,0 +1,618 @@
+#!/usr/bin/env python3
+"""Generate the low-poly .forma sources for 皇室战争 3D.
+
+Every character is built from named parts so the runtime can rebuild a simple
+procedural rig (torso / head / arms / legs / wings).  All coordinates are metres,
+Z-up in Forma; the glTF exporter converts to Y-up for three.js.
+
+Run:  python assets/scripts/gen_models.py
+Then: python assets/scripts/build_models.py
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "assets" / "models" / "src"
+SRC.mkdir(parents=True, exist_ok=True)
+
+
+# --------------------------------------------------------------------------
+# colours (sRGB)
+# --------------------------------------------------------------------------
+C = {
+    "skin": (0.86, 0.64, 0.44),
+    "skin_pale": (0.90, 0.76, 0.60),
+    "skin_green": (0.42, 0.66, 0.30),
+    "bone": (0.88, 0.86, 0.76),
+    "steel": (0.55, 0.60, 0.68),
+    "steel_dark": (0.30, 0.34, 0.40),
+    "iron": (0.24, 0.27, 0.32),
+    "blue": (0.16, 0.38, 0.72),
+    "blue_dark": (0.10, 0.23, 0.46),
+    "red": (0.72, 0.16, 0.16),
+    "red_dark": (0.42, 0.08, 0.08),
+    "gold": (0.88, 0.67, 0.24),
+    "gold_dark": (0.58, 0.42, 0.12),
+    "leather": (0.42, 0.28, 0.16),
+    "leather_dark": (0.25, 0.16, 0.09),
+    "wood": (0.44, 0.30, 0.16),
+    "wood_dark": (0.27, 0.18, 0.10),
+    "green": (0.22, 0.48, 0.20),
+    "green_dark": (0.12, 0.30, 0.14),
+    "purple": (0.38, 0.20, 0.56),
+    "purple_dark": (0.22, 0.10, 0.34),
+    "orange": (0.90, 0.42, 0.12),
+    "orange_dark": (0.62, 0.24, 0.06),
+    "white": (0.92, 0.92, 0.88),
+    "black": (0.06, 0.06, 0.08),
+    "stone": (0.48, 0.50, 0.52),
+    "stone_dark": (0.30, 0.32, 0.35),
+    "stone_light": (0.62, 0.64, 0.66),
+    "teal": (0.16, 0.52, 0.58),
+    "pink": (0.86, 0.38, 0.56),
+}
+
+
+def mat(name: str, color, roughness=0.8, metallic=0.0, emissive=None, emissive_strength=0.0) -> str:
+    r, g, b = color
+    extra = ""
+    if emissive is not None:
+        er, eg, eb = emissive
+        extra = f", emissive=({er:.3f}, {eg:.3f}, {eb:.3f}), emissive_strength={emissive_strength:.2f}"
+    return f'mat("{name}", color=({r:.3f}, {g:.3f}, {b:.3f}), roughness={roughness:.2f}, metallic={metallic:.2f}{extra})'
+
+
+def box(name: str, sx, sy, sz, x=0.0, y=0.0, z0=0.0, material="cloth", color=None, bevel=0.0, rot=None):
+    color = color or C["steel"]
+    s = f"{name} = box({sx:.3f}, {sy:.3f}, {sz:.3f})"
+    if bevel > 0:
+        s += f" | bevel(all, {bevel:.3f})"
+    if rot:
+        s += f" | rot({rot[0]:.1f}, {rot[1]:.1f}, {rot[2]:.1f})"
+    s += f" | move({x:.3f}, {y:.3f}, {z0 + sz / 2:.3f})"
+    s += " | " + mat(material, color)
+    return s
+
+
+def cyl(name: str, r, h, x=0.0, y=0.0, z0=0.0, material="wood", color=None, axis="z", segs=10, rot=None):
+    color = color or C["wood"]
+    s = f"{name} = cyl({r:.3f}, {h:.3f}, segs={segs}, axis={axis})"
+    if rot:
+        s += f" | rot({rot[0]:.1f}, {rot[1]:.1f}, {rot[2]:.1f})"
+    s += f" | move({x:.3f}, {y:.3f}, {z0 + h / 2:.3f})"
+    s += " | " + mat(material, color, roughness=0.75)
+    return s
+
+
+def cone(name: str, r0, r1, h, x=0.0, y=0.0, z0=0.0, material="cloth", color=None, segs=8):
+    color = color or C["red"]
+    s = f"{name} = cone({r0:.3f}, {r1:.3f}, {h:.3f}, segs={segs})"
+    s += f" | move({x:.3f}, {y:.3f}, {z0 + h / 2:.3f})"
+    s += " | " + mat(material, color)
+    return s
+
+
+def sphere(name: str, r, x=0.0, y=0.0, z=0.0, material="skin", color=None, emissive=None):
+    color = color or C["skin"]
+    s = f"{name} = sphere({r:.3f})"
+    s += f" | move({x:.3f}, {y:.3f}, {z:.3f})"
+    s += " | " + mat(material, color, roughness=0.7, emissive=emissive, emissive_strength=1.6 if emissive else 0.0)
+    return s
+
+
+def tube(name: str, points, r=0.02, material="wood", color=None):
+    color = color or C["wood"]
+    pts = ", ".join(f"({p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f})" for p in points)
+    s = f"{name} = tube([{pts}], r={r:.3f})"
+    s += " | " + mat(material, color, roughness=0.6)
+    return s
+
+
+def eye(name: str, x, y, z, size=0.035, color=None):
+    return [box(name, size, 0.02, size, x, y, z, "eye", color or C["black"], bevel=0.0)]
+
+
+def write(name: str, lines: list[str]):
+    text = "units(\"m\")\n" + "\n".join(lines) + "\n"
+    (SRC / f"{name}.forma").write_text(text, encoding="utf-8")
+
+
+# --------------------------------------------------------------------------
+# shared shapes
+# --------------------------------------------------------------------------
+def humanoid(
+    *,
+    torso_w=0.36, torso_d=0.24, torso_h=0.36, torso_z=0.40,
+    head_w=0.24, head_d=0.22, head_h=0.24, head_z=0.78,
+    arm_w=0.09, arm_d=0.09, arm_h=0.32, arm_x=0.225, arm_z=0.72,
+    leg_w=0.11, leg_d=0.12, leg_h=0.40, leg_x=0.09, leg_z=0.0,
+    torso_mat="cloth", torso_color=None,
+    head_mat="head", head_color=None,
+    arm_mat="limb", arm_color=None,
+    leg_mat="pants", leg_color=None,
+    prefix="",
+):
+    """Standard blocky body. Returns (lines, attach points)."""
+    p = lambda n: f"{prefix}{n}"
+    lines = [
+        box(p("torso"), torso_w, torso_d, torso_h, 0, 0, torso_z, torso_mat, torso_color, bevel=0.025),
+        box(p("head"), head_w, head_d, head_h, 0, 0, head_z, head_mat, head_color, bevel=0.025),
+        box(p("arm_l"), arm_w, arm_d, arm_h, -arm_x, 0, arm_z - arm_h, arm_mat, arm_color),
+        box(p("arm_r"), arm_w, arm_d, arm_h, arm_x, 0, arm_z - arm_h, arm_mat, arm_color),
+        box(p("leg_l"), leg_w, leg_d, leg_h, -leg_x, 0, leg_z, leg_mat, leg_color),
+        box(p("leg_r"), leg_w, leg_d, leg_h, leg_x, 0, leg_z, leg_mat, leg_color),
+    ]
+    return lines
+
+
+def sword(name="weapon", x=0.30, y=0.02, z=0.55, blade=0.52, color=None):
+    """Sword held in the right hand, pointing up."""
+    c = color or C["steel"]
+    return [
+        box(f"{name}_grip", 0.05, 0.05, 0.14, x, y, z - 0.06, "leather", C["leather_dark"]),
+        box(f"{name}_guard", 0.20, 0.06, 0.05, x, y, z + 0.09, "metal", C["gold"], bevel=0.012),
+        box(f"{name}_blade", 0.055, 0.035, blade, x, y, z + 0.14, "metal", c, bevel=0.008),
+        cone(f"{name}_tip", 0.026, 0.0, 0.10, x, y, z + 0.14 + blade, "metal", c, segs=4),
+    ]
+
+
+def axe(name="weapon", x=0.30, y=0.02, z=0.48, color=None):
+    c = color or C["steel"]
+    return [
+        cyl(f"{name}_haft", 0.028, 0.55, x, y, z - 0.1, "wood", C["wood"]),
+        box(f"{name}_blade", 0.20, 0.05, 0.20, x + 0.10, y, z + 0.25, "metal", c, bevel=0.02),
+        box(f"{name}_blade2", 0.05, 0.05, 0.16, x + 0.20, y, z + 0.27, "metal", c, bevel=0.015),
+    ]
+
+
+def shield(name="shield", x=-0.30, y=0.03, z=0.42, color=None):
+    c = color or C["blue"]
+    return [
+        box(f"{name}", 0.30, 0.06, 0.36, x, y, z, "armor", c, bevel=0.03),
+        box(f"{name}_boss", 0.10, 0.07, 0.10, x, y + 0.03, z + 0.13, "metal", C["gold"], bevel=0.02),
+    ]
+
+
+# --------------------------------------------------------------------------
+# troops
+# --------------------------------------------------------------------------
+def knight():
+    L = humanoid(
+        torso_color=C["steel"], head_color=C["skin"], leg_color=C["steel_dark"], arm_color=C["steel"],
+        head_z=0.78, head_h=0.23,
+    )
+    L += [
+        box("helmet", 0.27, 0.25, 0.16, 0, 0, 0.88, "metal", C["steel"], bevel=0.025),
+        box("visor", 0.24, 0.06, 0.10, 0, 0.13, 0.82, "metal", C["steel_dark"]),
+        cone("plume", 0.07, 0.02, 0.20, 0, -0.02, 1.02, "cloth", C["blue"]),
+        box("pauldron_l", 0.13, 0.20, 0.09, -0.23, 0, 0.66, "metal", C["steel"], bevel=0.02),
+        box("pauldron_r", 0.13, 0.20, 0.09, 0.23, 0, 0.66, "metal", C["steel"], bevel=0.02),
+        box("belt", 0.37, 0.25, 0.06, 0, 0, 0.38, "leather", C["leather_dark"]),
+        box("team_tabard", 0.22, 0.02, 0.26, 0, 0.135, 0.42, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.055, 0.125, 0.87, 0.035) + eye("eye_r", 0.055, 0.125, 0.87, 0.035)
+    L += sword(z=0.50)
+    L += shield()
+    write("unit_knight", L)
+
+
+def archer():
+    L = humanoid(
+        torso_w=0.30, torso_h=0.34, torso_color=C["green"], head_color=C["skin_pale"],
+        arm_color=C["green_dark"], leg_color=C["leather"], leg_h=0.38,
+    )
+    L += [
+        cone("hood", 0.20, 0.06, 0.26, 0, -0.01, 0.94, "cloth", C["green_dark"], segs=8),
+        box("hood_brim", 0.28, 0.26, 0.06, 0, 0, 0.965, "cloth", C["green_dark"], bevel=0.02),
+        box("quiver", 0.08, 0.10, 0.30, 0.12, -0.17, 0.42, "leather", C["leather"], rot=(12, 0, 0)),
+        box("team_sash", 0.32, 0.02, 0.06, 0, 0.135, 0.55, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.05, 0.115, 0.86, 0.03) + eye("eye_r", 0.05, 0.115, 0.86, 0.03)
+    # bow in the right hand (YZ plane)
+    L += [
+        tube("weapon_bow", [(0.31, 0.10, 0.32), (0.33, 0.20, 0.48), (0.31, 0.12, 0.68)], r=0.018, material="wood", color=C["wood"]),
+        box("weapon_string", 0.012, 0.012, 0.34, 0.31, 0.07, 0.33, "cloth", C["white"]),
+    ]
+    write("unit_archer", L)
+
+
+def skeleton():
+    L = humanoid(
+        torso_w=0.28, torso_d=0.16, torso_h=0.32, torso_color=C["bone"],
+        head_color=C["bone"], arm_color=C["bone"], leg_color=C["bone"], leg_w=0.08,
+        arm_w=0.06, arm_h=0.30,
+    )
+    L += [
+        box("rib_1", 0.30, 0.18, 0.035, 0, 0, 0.50, "bone", C["bone"]),
+        box("rib_2", 0.32, 0.18, 0.035, 0, 0, 0.57, "bone", C["bone"]),
+        box("rib_3", 0.30, 0.18, 0.035, 0, 0, 0.64, "bone", C["bone"]),
+        box("jaw", 0.18, 0.16, 0.06, 0, 0.02, 0.78, "bone", C["bone"]),
+        box("team_rag", 0.24, 0.02, 0.14, 0, 0.09, 0.44, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.06, 0.09, 0.88, 0.055, C["black"]) + eye("eye_r", 0.06, 0.09, 0.88, 0.055, C["black"])
+    L += sword(z=0.44, blade=0.42)
+    write("unit_skeleton", L)
+
+
+def goblin():
+    L = humanoid(
+        torso_w=0.30, torso_d=0.22, torso_h=0.28, torso_z=0.32,
+        head_w=0.28, head_d=0.26, head_h=0.26, head_z=0.60,
+        arm_w=0.075, arm_h=0.26, arm_x=0.19, arm_z=0.58,
+        leg_w=0.10, leg_h=0.32, leg_x=0.08,
+        torso_color=C["green"], head_color=C["skin_green"], arm_color=C["skin_green"], leg_color=C["leather"],
+    )
+    L += [
+        box("ear_l", 0.24, 0.06, 0.11, -0.27, 0, 0.80, "skin", C["skin_green"], rot=(0, 0, 20)),
+        box("ear_r", 0.24, 0.06, 0.11, 0.27, 0, 0.80, "skin", C["skin_green"], rot=(0, 0, -20)),
+        box("loincloth", 0.32, 0.24, 0.12, 0, 0, 0.28, "leather", C["leather_dark"]),
+        box("team_wrap", 0.31, 0.02, 0.05, 0, 0.12, 0.44, "team", C["blue"]),
+        box("nose", 0.05, 0.06, 0.05, 0, 0.14, 0.70, "skin", C["skin_green"]),
+    ]
+    L += eye("eye_l", -0.055, 0.135, 0.72, 0.045, C["white"]) + eye("eye_r", 0.055, 0.135, 0.72, 0.045, C["white"])
+    L += sword("weapon", x=0.24, z=0.40, blade=0.30)
+    write("unit_goblin", L)
+
+
+def barbarian():
+    L = humanoid(
+        torso_w=0.40, torso_h=0.38, torso_color=C["skin"], head_color=C["skin"],
+        arm_w=0.12, arm_h=0.34, arm_x=0.26, leg_color=C["leather"],
+    )
+    L += [
+        box("kilt", 0.38, 0.26, 0.16, 0, 0, 0.30, "leather", C["leather"]),
+        box("belt", 0.41, 0.27, 0.06, 0, 0, 0.42, "leather", C["leather_dark"]),
+        box("beard", 0.20, 0.10, 0.18, 0, 0.10, 0.72, "hair", C["gold_dark"]),
+        box("hair", 0.24, 0.22, 0.08, 0, 0, 0.99, "hair", C["gold"]),
+        box("team_stripe", 0.34, 0.02, 0.05, 0, 0.14, 0.49, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.055, 0.115, 0.88, 0.03) + eye("eye_r", 0.055, 0.115, 0.88, 0.03)
+    L += axe(z=0.46, color=C["steel"])
+    write("unit_barbarian", L)
+
+
+def giant():
+    L = humanoid(
+        torso_w=0.62, torso_d=0.40, torso_h=0.58, torso_z=0.62,
+        head_w=0.34, head_d=0.32, head_h=0.32, head_z=1.22,
+        arm_w=0.18, arm_d=0.18, arm_h=0.56, arm_x=0.40, arm_z=1.12,
+        leg_w=0.19, leg_d=0.20, leg_h=0.62, leg_x=0.16,
+        torso_color=C["skin"], head_color=C["skin"], arm_color=C["skin"], leg_color=C["leather"],
+    )
+    L += [
+        box("belt", 0.64, 0.42, 0.12, 0, 0, 0.58, "leather", C["leather_dark"]),
+        box("team_band", 0.63, 0.02, 0.10, 0, 0.20, 0.74, "team", C["blue"]),
+        box("brow", 0.28, 0.04, 0.05, 0, 0.165, 1.40, "hair", C["leather_dark"]),
+    ]
+    L += eye("eye_l", -0.075, 0.16, 1.35, 0.045) + eye("eye_r", 0.075, 0.16, 1.35, 0.045)
+    write("unit_giant", L)
+
+
+def musketeer():
+    L = humanoid(
+        torso_w=0.32, torso_h=0.36, torso_color=C["blue"], head_color=C["skin_pale"],
+        arm_color=C["blue_dark"], leg_color=C["steel_dark"], leg_h=0.42,
+    )
+    L += [
+        box("coat_tail", 0.34, 0.20, 0.24, 0, -0.02, 0.20, "cloth", C["blue_dark"]),
+        box("belt", 0.34, 0.25, 0.05, 0, 0, 0.42, "leather", C["leather"]),
+        box("hat_brim", 0.34, 0.30, 0.05, 0, 0, 1.00, "cloth", C["blue_dark"], bevel=0.02),
+        cone("hat_top", 0.17, 0.08, 0.16, 0, 0, 1.03, "cloth", C["blue_dark"], segs=6),
+        box("feather", 0.04, 0.18, 0.05, 0.12, -0.08, 1.06, "cloth", C["gold"]),
+        box("team_sash", 0.33, 0.02, 0.06, 0, 0.165, 0.50, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.05, 0.115, 0.88, 0.03) + eye("eye_r", 0.05, 0.115, 0.88, 0.03)
+    # musket
+    L += [
+        cyl("weapon_barrel", 0.026, 0.68, 0.34, 0.10, 0.42, "metal", C["iron"], axis="x", segs=8),
+        box("weapon_stock", 0.26, 0.06, 0.10, 0.16, 0.10, 0.36, "wood", C["wood"]),
+        box("weapon_lock", 0.06, 0.06, 0.06, 0.38, 0.10, 0.44, "metal", C["gold"]),
+    ]
+    write("unit_musketeer", L)
+
+
+def hog():
+    # A compact boar mount with a rider.  The runtime bobs the whole model.
+    L = []
+    L += [
+        box("mount_body", 0.52, 0.86, 0.44, 0, 0.02, 0.18, "fur", C["leather"], bevel=0.10),
+        box("mount_head", 0.36, 0.32, 0.32, 0, 0.54, 0.36, "fur", C["leather_dark"], bevel=0.08),
+        cone("tusk_l", 0.035, 0.005, 0.14, -0.11, 0.68, 0.34, "bone", C["bone"], segs=4),
+        cone("tusk_r", 0.035, 0.005, 0.14, 0.11, 0.68, 0.34, "bone", C["bone"], segs=4),
+        box("snout", 0.20, 0.10, 0.12, 0, 0.72, 0.34, "fur", C["pink"], bevel=0.02),
+        box("ear_l", 0.10, 0.06, 0.12, -0.17, 0.50, 0.60, "fur", C["leather_dark"], rot=(0, 0, -25)),
+        box("ear_r", 0.10, 0.06, 0.12, 0.17, 0.50, 0.60, "fur", C["leather_dark"], rot=(0, 0, 25)),
+        box("mount_leg_fl", 0.11, 0.12, 0.26, -0.20, 0.28, 0.0, "fur", C["leather_dark"]),
+        box("mount_leg_fr", 0.11, 0.12, 0.26, 0.20, 0.28, 0.0, "fur", C["leather_dark"]),
+        box("mount_leg_bl", 0.11, 0.12, 0.26, -0.20, -0.28, 0.0, "fur", C["leather_dark"]),
+        box("mount_leg_br", 0.11, 0.12, 0.26, 0.20, -0.28, 0.0, "fur", C["leather_dark"]),
+        box("saddle", 0.36, 0.38, 0.08, 0, 0.0, 0.60, "leather", C["red_dark"]),
+    ]
+    # rider
+    L += [
+        box("torso", 0.34, 0.24, 0.34, 0, -0.02, 0.66, "cloth", C["skin"]),
+        box("head", 0.24, 0.22, 0.24, 0, -0.02, 1.00, "head", C["skin"]),
+        box("arm_l", 0.09, 0.09, 0.28, -0.22, -0.02, 0.70, "limb", C["skin"]),
+        box("arm_r", 0.09, 0.09, 0.28, 0.22, -0.02, 0.70, "limb", C["skin"]),
+        box("leg_l", 0.11, 0.12, 0.32, -0.16, 0.04, 0.34, "pants", C["leather"]),
+        box("leg_r", 0.11, 0.12, 0.32, 0.16, 0.04, 0.34, "pants", C["leather"]),
+        box("mohawk", 0.10, 0.22, 0.12, 0, -0.02, 1.20, "hair", C["red"]),
+        box("team_band", 0.35, 0.02, 0.06, 0, 0.11, 0.74, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.055, 0.095, 1.10, 0.03) + eye("eye_r", 0.055, 0.095, 1.10, 0.03)
+    L += [
+        box("weapon_haft", 0.045, 0.045, 0.52, 0.38, 0.02, 0.52, "wood", C["wood"]),
+        box("weapon_head", 0.16, 0.10, 0.16, 0.38, 0.02, 1.02, "metal", C["steel"], bevel=0.02),
+    ]
+    write("unit_hog", L)
+
+
+def dragon():
+    L = []
+    L += [
+        sphere("body", 0.36, 0, 0, 0.66, "skin", C["orange"]),
+        sphere("head", 0.26, 0, 0.24, 0.92, "skin", C["orange"]),
+        box("snout", 0.26, 0.20, 0.18, 0, 0.46, 0.84, "skin", C["orange_dark"], bevel=0.04),
+        cone("horn_l", 0.06, 0.01, 0.18, -0.14, 0.20, 1.08, "horn", C["bone"], segs=4),
+        cone("horn_r", 0.06, 0.01, 0.18, 0.14, 0.20, 1.08, "horn", C["bone"], segs=4),
+        cone("tail", 0.10, 0.01, 0.46, 0, -0.48, 0.52, "skin", C["orange"], segs=6),
+        box("leg_l", 0.10, 0.14, 0.18, -0.20, 0.06, 0.30, "skin", C["orange_dark"]),
+        box("leg_r", 0.10, 0.14, 0.18, 0.20, 0.06, 0.30, "skin", C["orange_dark"]),
+        box("team_band", 0.30, 0.02, 0.07, 0, 0.31, 0.70, "team", C["blue"]),
+    ]
+    # wings: large flat wedges, pivoted at inner root
+    L += [
+        box("wing_l", 0.46, 0.05, 0.30, -0.48, -0.08, 0.66, "wing", C["orange_dark"], rot=(0, 18, -18)),
+        box("wing_r", 0.46, 0.05, 0.30, 0.48, -0.08, 0.66, "wing", C["orange_dark"], rot=(0, -18, 18)),
+        box("wing_l_tip", 0.28, 0.04, 0.18, -0.72, -0.16, 0.78, "wing", C["orange"], rot=(0, 10, -28)),
+        box("wing_r_tip", 0.28, 0.04, 0.18, 0.72, -0.16, 0.78, "wing", C["orange"], rot=(0, -10, 28)),
+    ]
+    L += eye("eye_l", -0.10, 0.47, 0.98, 0.045, C["white"]) + eye("eye_r", 0.10, 0.47, 0.98, 0.045, C["white"])
+    write("unit_dragon", L)
+
+
+def wizard():
+    L = humanoid(
+        torso_w=0.32, torso_h=0.38, torso_color=C["purple"], head_color=C["skin_pale"],
+        arm_color=C["purple"], leg_color=C["purple_dark"], leg_h=0.0,
+    )
+    # replace missing legs with robe
+    L = [x for x in L if not x.startswith("leg_")]
+    L += [
+        cone("robe", 0.36, 0.20, 0.66, 0, 0, 0.0, "cloth", C["purple"], segs=8),
+        box("beard", 0.18, 0.08, 0.22, 0, 0.10, 0.66, "hair", C["white"]),
+        cone("hat", 0.24, 0.01, 0.40, 0, 0, 0.98, "cloth", C["purple_dark"], segs=8),
+        box("hat_brim", 0.34, 0.30, 0.05, 0, 0, 0.96, "cloth", C["purple_dark"], bevel=0.02),
+        box("team_trim", 0.34, 0.02, 0.06, 0, 0.19, 0.52, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.05, 0.115, 0.84, 0.03) + eye("eye_r", 0.05, 0.115, 0.84, 0.03)
+    L += [
+        cyl("weapon_staff", 0.025, 0.90, 0.34, 0.08, 0.10, "wood", C["wood"]),
+        sphere("weapon_orb", 0.09, 0.34, 0.08, 1.02, "orb", C["teal"], emissive=C["teal"]),
+    ]
+    write("unit_wizard", L)
+
+
+def minion():
+    L = []
+    L += [
+        sphere("body", 0.22, 0, 0, 0.72, "skin", C["purple"]),
+        sphere("head", 0.18, 0, 0.05, 0.96, "skin", C["purple"]),
+        cone("horn_l", 0.045, 0.005, 0.13, -0.10, 0.02, 1.10, "horn", C["bone"], segs=4),
+        cone("horn_r", 0.045, 0.005, 0.13, 0.10, 0.02, 1.10, "horn", C["bone"], segs=4),
+        box("wing_l", 0.34, 0.04, 0.24, -0.34, -0.04, 0.74, "wing", C["purple_dark"], rot=(0, 20, -20)),
+        box("wing_r", 0.34, 0.04, 0.24, 0.34, -0.04, 0.74, "wing", C["purple_dark"], rot=(0, -20, 20)),
+        box("leg_l", 0.06, 0.08, 0.16, -0.08, 0.02, 0.48, "skin", C["purple_dark"]),
+        box("leg_r", 0.06, 0.08, 0.16, 0.08, 0.02, 0.48, "skin", C["purple_dark"]),
+        box("team_band", 0.24, 0.02, 0.05, 0, 0.20, 0.74, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.06, 0.22, 0.99, 0.035, C["white"]) + eye("eye_r", 0.06, 0.22, 0.99, 0.035, C["white"])
+    write("unit_minion", L)
+
+
+def valkyrie():
+    L = humanoid(
+        torso_w=0.34, torso_h=0.36, torso_color=C["steel"], head_color=C["skin_pale"],
+        arm_color=C["steel"], leg_color=C["leather"], arm_x=0.21,
+    )
+    L += [
+        box("skirt", 0.36, 0.26, 0.18, 0, 0, 0.30, "cloth", C["blue_dark"], bevel=0.02),
+        box("hair", 0.26, 0.24, 0.20, 0, -0.03, 0.86, "hair", C["orange"]),
+        box("braid_l", 0.06, 0.06, 0.28, -0.15, -0.08, 0.60, "hair", C["orange"]),
+        box("braid_r", 0.06, 0.06, 0.28, 0.15, -0.08, 0.60, "hair", C["orange"]),
+        box("team_sash", 0.35, 0.02, 0.06, 0, 0.135, 0.48, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.05, 0.115, 0.88, 0.03) + eye("eye_r", 0.05, 0.115, 0.88, 0.03)
+    L += axe(z=0.44, color=C["steel"])
+    write("unit_valkyrie", L)
+
+
+def prince():
+    L = humanoid(
+        torso_w=0.38, torso_h=0.38, torso_color=C["gold"], head_color=C["skin"],
+        arm_color=C["gold"], leg_color=C["gold_dark"], leg_h=0.44,
+    )
+    L += [
+        box("helmet", 0.28, 0.26, 0.18, 0, 0, 0.82, "metal", C["gold"], bevel=0.03),
+        box("visor", 0.25, 0.05, 0.09, 0, 0.14, 0.82, "metal", C["gold_dark"]),
+        cone("plume", 0.08, 0.02, 0.26, 0, -0.03, 1.00, "cloth", C["red"]),
+        box("pauldron_l", 0.14, 0.22, 0.10, -0.24, 0, 0.66, "metal", C["gold"], bevel=0.02),
+        box("pauldron_r", 0.14, 0.22, 0.10, 0.24, 0, 0.66, "metal", C["gold"], bevel=0.02),
+        box("team_cape", 0.30, 0.02, 0.38, 0, -0.16, 0.40, "team", C["blue"]),
+    ]
+    L += eye("eye_l", -0.055, 0.125, 0.91, 0.03) + eye("eye_r", 0.055, 0.125, 0.91, 0.03)
+    # lance
+    L += [
+        cyl("weapon_lance", 0.025, 1.30, 0.36, 0.15, 0.18, "wood", C["wood"]),
+        cone("weapon_tip", 0.06, 0.0, 0.20, 0.36, 0.15, 1.42, "metal", C["gold"], segs=4),
+        box("weapon_guard", 0.16, 0.08, 0.06, 0.36, 0.15, 0.64, "metal", C["gold"], bevel=0.02),
+    ]
+    write("unit_prince", L)
+
+
+def witch():
+    L = humanoid(
+        torso_w=0.30, torso_h=0.38, torso_color=C["purple"], head_color=C["skin_pale"],
+        arm_color=C["purple"], leg_color=C["purple_dark"], leg_h=0.0,
+    )
+    L = [x for x in L if not x.startswith("leg_")]
+    L += [
+        cone("robe", 0.34, 0.18, 0.70, 0, 0, 0.0, "cloth", C["purple_dark"], segs=8),
+        box("hair", 0.26, 0.24, 0.26, 0, -0.04, 0.86, "hair", C["white"]),
+        cone("hat", 0.22, 0.01, 0.36, 0, 0, 0.98, "cloth", C["purple"], segs=8),
+        box("hat_brim", 0.32, 0.28, 0.05, 0, 0, 0.96, "cloth", C["purple_dark"], bevel=0.02),
+        box("team_gem", 0.07, 0.03, 0.07, 0, 0.17, 0.54, "team", C["blue"], bevel=0.01),
+    ]
+    L += eye("eye_l", -0.05, 0.115, 0.88, 0.03, C["teal"]) + eye("eye_r", 0.05, 0.115, 0.88, 0.03, C["teal"])
+    L += [
+        cyl("weapon_staff", 0.022, 1.00, 0.34, 0.10, 0.06, "wood", C["wood_dark"]),
+        sphere("weapon_orb", 0.10, 0.34, 0.10, 1.02, "orb", C["pink"], emissive=C["pink"]),
+    ]
+    write("unit_witch", L)
+
+
+# --------------------------------------------------------------------------
+# buildings
+# --------------------------------------------------------------------------
+def cannon():
+    L = [
+        box("base", 0.86, 0.86, 0.20, 0, 0, 0.0, "wood", C["wood_dark"], bevel=0.04),
+        cyl("wheel_l", 0.30, 0.12, -0.40, 0, 0.18, "wood", C["leather"], axis="x", segs=12),
+        cyl("wheel_r", 0.30, 0.12, 0.40, 0, 0.18, "wood", C["leather"], axis="x", segs=12),
+        box("carriage", 0.52, 0.70, 0.24, 0, 0, 0.20, "wood", C["wood"], bevel=0.03),
+        cyl("barrel", 0.15, 0.90, 0, 0.18, 0.50, "metal", C["iron"], axis="y", segs=12, rot=(0, 0, 0)),
+        cyl("muzzle", 0.19, 0.12, 0, 0.66, 0.50, "metal", C["steel_dark"], axis="y", segs=12),
+        box("team_stripe", 0.54, 0.02, 0.10, 0, 0.36, 0.30, "team", C["blue"]),
+    ]
+    write("building_cannon", L)
+
+
+def princess_tower():
+    L = []
+    L += [
+        box("foundation", 2.40, 2.40, 0.40, 0, 0, 0.0, "stone", C["stone_dark"], bevel=0.04),
+        box("body", 1.90, 1.90, 1.70, 0, 0, 0.40, "stone", C["stone"], bevel=0.05),
+        box("band", 2.02, 2.02, 0.16, 0, 0, 1.90, "stone", C["stone_light"], bevel=0.025),
+        box("platform", 2.30, 2.30, 0.24, 0, 0, 2.06, "stone", C["stone_light"], bevel=0.03),
+        box("room", 1.30, 1.30, 0.90, 0, 0, 2.30, "stone", C["stone"], bevel=0.04),
+        cone("roof", 1.00, 0.02, 0.72, 0, 0, 3.20, "team", C["blue"], segs=4),
+        box("team_banner", 0.80, 0.03, 0.64, 0, 0.98, 1.12, "team", C["blue"]),
+        box("door", 0.46, 0.06, 0.72, 0, 0.97, 0.40, "wood", C["wood_dark"], bevel=0.02),
+    ]
+    # crenellations around platform
+    for i, (x, y) in enumerate([(-1.0, -1.0), (0, -1.0), (1.0, -1.0), (-1.0, 0), (1.0, 0), (-1.0, 1.0), (0, 1.0), (1.0, 1.0)]):
+        L.append(box(f"crenel_{i}", 0.34, 0.34, 0.30, x, y, 2.30, "stone", C["stone_light"], bevel=0.02))
+    write("tower_princess", L)
+
+
+def king_tower():
+    L = []
+    L += [
+        box("foundation", 3.20, 3.20, 0.44, 0, 0, 0.0, "stone", C["stone_dark"], bevel=0.05),
+        box("body", 2.60, 2.60, 2.10, 0, 0, 0.44, "stone", C["stone"], bevel=0.06),
+        box("band", 2.72, 2.72, 0.18, 0, 0, 2.54, "stone", C["stone_light"], bevel=0.03),
+        box("platform", 3.00, 3.00, 0.26, 0, 0, 2.72, "stone", C["stone_light"], bevel=0.03),
+        box("keep", 1.80, 1.80, 1.20, 0, 0, 2.98, "stone", C["stone"], bevel=0.05),
+        box("team_banner_l", 0.90, 0.03, 0.90, -0.68, 1.32, 1.20, "team", C["blue"]),
+        box("team_banner_r", 0.90, 0.03, 0.90, 0.68, 1.32, 1.20, "team", C["blue"]),
+        box("door", 0.60, 0.07, 1.00, 0, 1.31, 0.44, "wood", C["wood_dark"], bevel=0.03),
+    ]
+    # four corner turrets
+    for i, (x, y) in enumerate([(-1.28, -1.28), (1.28, -1.28), (-1.28, 1.28), (1.28, 1.28)]):
+        L += [
+            cyl(f"turret_{i}", 0.38, 2.40, x, y, 0.44, "stone", C["stone"], segs=8),
+            cone(f"turret_roof_{i}", 0.50, 0.02, 0.55, x, y, 2.84, "team", C["blue"], segs=8),
+        ]
+    # crown
+    L += [
+        cyl("crown_base", 0.46, 0.14, 0, 0, 4.18, "metal", C["gold"], segs=8),
+        cone("crown_1", 0.10, 0.01, 0.26, 0, 0.34, 4.30, "metal", C["gold"], segs=4),
+        cone("crown_2", 0.10, 0.01, 0.26, -0.30, -0.18, 4.30, "metal", C["gold"], segs=4),
+        cone("crown_3", 0.10, 0.01, 0.26, 0.30, -0.18, 4.30, "metal", C["gold"], segs=4),
+    ]
+    # crenellations
+    for i, (x, y) in enumerate([(-1.32, -1.32), (0, -1.32), (1.32, -1.32), (-1.32, 1.32), (0, 1.32), (1.32, 1.32), (-1.32, 0), (1.32, 0)]):
+        L.append(box(f"crenel_{i}", 0.40, 0.40, 0.34, x, y, 2.98, "stone", C["stone_light"], bevel=0.02))
+    write("tower_king", L)
+
+
+# --------------------------------------------------------------------------
+# props & spells
+# --------------------------------------------------------------------------
+def tree():
+    L = [
+        cyl("trunk", 0.18, 1.20, 0, 0, 0, "wood", C["wood_dark"], segs=7),
+        cone("leaf_1", 1.05, 0.10, 1.20, 0, 0, 1.00, "leaf", C["green_dark"], segs=7),
+        cone("leaf_2", 0.82, 0.06, 1.00, 0, 0, 1.70, "leaf", C["green"], segs=7),
+        cone("leaf_3", 0.55, 0.02, 0.80, 0, 0, 2.32, "leaf", C["green_dark"], segs=7),
+    ]
+    write("prop_tree", L)
+
+
+def rock():
+    L = [
+        box("rock_a", 1.10, 0.90, 0.66, 0, 0, 0, "stone", C["stone_dark"], bevel=0.14),
+        box("rock_b", 0.62, 0.54, 0.44, 0.50, 0.16, 0.06, "stone", C["stone"], bevel=0.10, rot=(0, 18, 0)),
+        box("rock_c", 0.38, 0.34, 0.28, -0.46, -0.10, 0.0, "stone", C["stone_light"], bevel=0.08),
+    ]
+    write("prop_rock", L)
+
+
+def bridge():
+    L = [
+        box("deck", 2.80, 4.40, 0.24, 0, 0, 0.0, "stone", C["stone"], bevel=0.03),
+        box("rail_l", 0.18, 4.40, 0.34, -1.31, 0, 0.20, "stone", C["stone_light"], bevel=0.02),
+        box("rail_r", 0.18, 4.40, 0.34, 1.31, 0, 0.20, "stone", C["stone_light"], bevel=0.02),
+        box("post_l1", 0.24, 0.24, 0.60, -1.31, -2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
+        box("post_l2", 0.24, 0.24, 0.60, -1.31, 2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
+        box("post_r1", 0.24, 0.24, 0.60, 1.31, -2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
+        box("post_r2", 0.24, 0.24, 0.60, 1.31, 2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
+    ]
+    write("prop_bridge", L)
+
+
+def fireball():
+    L = [
+        sphere("core", 0.34, 0, 0, 0.36, "fire", C["orange"], emissive=C["orange"]),
+        cone("flame_1", 0.16, 0.01, 0.34, 0, 0, 0.62, "fire", C["red"], segs=5),
+        cone("flame_2", 0.10, 0.01, 0.26, -0.18, 0.10, 0.55, "fire", C["gold"], segs=5),
+        cone("flame_3", 0.10, 0.01, 0.24, 0.18, -0.08, 0.54, "fire", C["gold"], segs=5),
+        cone("flame_4", 0.08, 0.01, 0.20, 0.06, 0.16, 0.52, "fire", C["red"], segs=5),
+    ]
+    write("spell_fireball", L)
+
+
+def arrows():
+    L = []
+    for i, dx in enumerate([-0.16, 0.0, 0.16]):
+        L += [
+            cyl(f"shaft_{i}", 0.014, 0.72, dx, 0, 0, "wood", C["wood"], segs=6),
+            cone(f"head_{i}", 0.045, 0.0, 0.12, dx, 0, 0.70, "metal", C["steel"], segs=4),
+            box(f"fletch_{i}", 0.10, 0.02, 0.12, dx, 0, 0.03, "cloth", C["white"]),
+        ]
+    write("spell_arrows", L)
+
+
+# --------------------------------------------------------------------------
+def main():
+    for fn in [
+        knight, archer, skeleton, goblin, barbarian, giant, musketeer, hog,
+        dragon, wizard, minion, valkyrie, prince, witch,
+        cannon, princess_tower, king_tower, tree, rock, bridge, fireball, arrows,
+    ]:
+        fn()
+    print(f"wrote {len(list(SRC.glob('*.forma')))} forma files to {SRC}")
+
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+
+
+

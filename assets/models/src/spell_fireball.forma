@@ -1,0 +1,6 @@
+units("m")
+core = sphere(0.340) | move(0.000, 0.000, 0.360) | mat("fire", color=(0.900, 0.420, 0.120), roughness=0.70, metallic=0.00, emissive=(0.900, 0.420, 0.120), emissive_strength=1.60)
+flame_1 = cone(0.160, 0.010, 0.340, segs=5) | move(0.000, 0.000, 0.790) | mat("fire", color=(0.720, 0.160, 0.160), roughness=0.80, metallic=0.00)
+flame_2 = cone(0.100, 0.010, 0.260, segs=5) | move(-0.180, 0.100, 0.680) | mat("fire", color=(0.880, 0.670, 0.240), roughness=0.80, metallic=0.00)
+flame_3 = cone(0.100, 0.010, 0.240, segs=5) | move(0.180, -0.080, 0.660) | mat("fire", color=(0.880, 0.670, 0.240), roughness=0.80, metallic=0.00)
+flame_4 = cone(0.080, 0.010, 0.200, segs=5) | move(0.060, 0.160, 0.620) | mat("fire", color=(0.720, 0.160, 0.160), roughness=0.80, metallic=0.00)
