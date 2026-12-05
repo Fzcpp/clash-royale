@@ -228,9 +228,11 @@ export class Game implements BattleContext {
     for (const s of this.spells) s.dispose();
     this.spells = [];
     this.effects.clear();
+    const hadSelection = this.selected >= 0;
     this.selected = -1;
     this.removeGhost();
     this.overlay.visible = false;
+    if (hadSelection) this.emit({ type: 'selection', index: -1 });
   }
 
   private createTowers(): void {
@@ -511,6 +513,7 @@ export class Game implements BattleContext {
   }
 
   onTowerDestroyed(tower: Tower): void {
+    if (this.phase === 'ended') return;
     const attacker: Team = tower.team === 0 ? 1 : 0;
     this.stats.towersDestroyed[attacker] += 1;
     if (tower.type === 'king') {

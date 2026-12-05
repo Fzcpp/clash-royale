@@ -287,6 +287,7 @@ function startBattle(): void {
   matchToken += 1;
   lastResult = null;
   enemyDeck = ENEMY_DECKS[Math.floor(Math.random() * ENEMY_DECKS.length)];
+  document.body.classList.remove('placing');
   showScreen('battle');
   game.paused = false;
   game.start({ playerDeck: deck, enemyDeck, difficulty: settings.difficulty });
