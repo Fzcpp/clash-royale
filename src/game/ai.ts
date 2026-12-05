@@ -133,18 +133,18 @@ export class Ai {
 
     if (win) {
       if (win.card.id === 'balloon') {
-        this.game.playCard(1, win.index, lane * 4.6, -12.0);
+        this.game.playCard(1, win.index, lane * 2.8, -11.2);
       } else if (win.card.id === 'hog') {
         this.game.playCard(1, win.index, lane * 5.5, -4.0);
       } else if (win.card.id === 'prince') {
-        this.game.playCard(1, win.index, lane * 4.8, -9.0);
+        this.game.playCard(1, win.index, lane * 3.2, -7.5);
       } else {
-        this.game.playCard(1, win.index, lane * 4.6, -13.0);
+        this.game.playCard(1, win.index, lane * 2.6, -11.8);
       }
       return;
     }
     if (support && !emergency) {
-      this.game.playCard(1, support.index, lane * 5.0, -11.2);
+      this.game.playCard(1, support.index, lane * 7.2, -11.2);
       return;
     }
     if (spell && emergency && this.game.elixir[1] >= 8) {
@@ -152,7 +152,7 @@ export class Ai {
       return;
     }
     const cheapest = [...pool].sort((a, b) => a.card.cost - b.card.cost)[0];
-    if (cheapest && this.game.elixir[1] >= 9) this.game.playCard(1, cheapest.index, lane * 5.0, -10.5);
+    if (cheapest && this.game.elixir[1] >= 9) this.game.playCard(1, cheapest.index, lane * 2.8, -9.5);
   }
 
   private chipTower(pool: { card: CardDef; index: number }[]): void {

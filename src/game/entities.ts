@@ -12,7 +12,7 @@ function attackStyleFor(cardId: string): AttackStyle {
   if (cardId === 'wizard' || cardId === 'witch' || cardId === 'dragon') return 'cast';
   if (cardId === 'bomber') return 'throw';
   if (cardId === 'giant') return 'smash';
-  if (cardId === 'prince' || cardId === 'hog') return 'thrust';
+  if (cardId === 'prince') return 'thrust';
   return 'slash';
 }
 
@@ -115,7 +115,7 @@ export class Tower {
     this.type = type;
     this.x = x;
     this.z = z;
-    this.radius = type === 'king' ? 1.75 : 1.25;
+    this.radius = type === 'king' ? 2.0 : 1.5;
     this.maxHp = type === 'king' ? 2400 : 1400;
     this.hp = this.maxHp;
     this.active = type === 'princess';
@@ -142,7 +142,7 @@ export class Tower {
       new THREE.MeshBasicMaterial({ color: team === 0 ? 0x3d9cff : 0xff4d4d, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }),
     );
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.02;
+    ring.position.y = 0.075;
     this.group.add(ring);
   }
 
@@ -717,13 +717,19 @@ export class Unit {
 
   private syncVisual(): void {
     const hover = this.flying ? 1.15 + Math.sin(this.animTime * 2.2) * 0.07 : 0;
-    this.group.position.set(this.x, hover, this.z);
+    // The bridge deck sits above the river; lift ground units so they walk over
+    // the planks instead of clipping through them.
+    const onBridge = !this.flying
+      && Math.abs(this.z) < 2.42
+      && Math.abs(Math.abs(this.x) - ARENA.bridgeX) < ARENA.bridgeHalf + 0.18;
+    const lift = onBridge ? 0.4 : 0;
+    this.group.position.set(this.x, hover + lift, this.z);
     if (this.rig) {
       this.rig.root.rotation.z = this.hitPulse > 0 ? Math.sin(this.hitPulse * 22) * 0.055 * this.hitPulse : 0;
     }
-    this.bar.setPosition(this.x, hover + (this.card.height ?? this.rig?.height ?? 1) + 0.3, this.z);
-    this.shadow.position.set(this.x, 0.018, this.z);
-    this.teamRing.position.set(this.x, 0.026, this.z);
+    this.bar.setPosition(this.x, hover + lift + (this.card.height ?? this.rig?.height ?? 1) + 0.3, this.z);
+    this.shadow.position.set(this.x, 0.018 + lift, this.z);
+    this.teamRing.position.set(this.x, 0.026 + lift, this.z);
     this.teamRing.visible = !this.dead;
   }
 

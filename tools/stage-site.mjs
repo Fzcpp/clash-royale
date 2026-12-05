@@ -34,8 +34,8 @@ for (const file of required) {
 }
 const glbs = readdirSync(join(site, 'assets/models/generated')).filter((f) => f.endsWith('.glb')).length;
 const icons = readdirSync(join(site, 'assets/models/icons')).filter((f) => f.endsWith('.png')).length;
-if (glbs !== 28) throw new Error(`expected 28 GLBs, staged ${glbs}`);
-if (icons !== 28) throw new Error(`expected 28 icons, staged ${icons}`);
+if (glbs !== 29) throw new Error(`expected 29 GLBs, staged ${glbs}`);
+if (icons !== 29) throw new Error(`expected 29 icons, staged ${icons}`);
 
 let bytes = 0;
 const walk = (dir) => {

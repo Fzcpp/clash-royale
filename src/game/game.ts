@@ -114,27 +114,21 @@ export class Game implements BattleContext {
     this.scene = this.arena.scene;
 
     const overlayCanvas = document.createElement('canvas');
-    overlayCanvas.width = 256;
-    overlayCanvas.height = 256;
+    overlayCanvas.width = 64;
+    overlayCanvas.height = 64;
     const c = overlayCanvas.getContext('2d')!;
-    c.clearRect(0, 0, 256, 256);
-    c.strokeStyle = 'rgba(110,220,255,.55)';
+    c.clearRect(0, 0, 64, 64);
+    c.fillStyle = 'rgba(64,176,220,.12)';
+    c.fillRect(0, 0, 64, 64);
+    c.strokeStyle = 'rgba(180,244,255,.9)';
     c.lineWidth = 2;
-    for (let i = 0; i <= 8; i += 1) {
-      c.beginPath(); c.moveTo((i * 256) / 8, 0); c.lineTo((i * 256) / 8, 256); c.stroke();
-      c.beginPath(); c.moveTo(0, (i * 256) / 8); c.lineTo(256, (i * 256) / 8); c.stroke();
-    }
-    c.strokeStyle = 'rgba(110,220,255,.22)';
-    c.lineWidth = 1;
-    for (let i = -8; i <= 8; i += 1) {
-      c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32 + 256, 256); c.stroke();
-    }
+    c.strokeRect(1, 1, 62, 62);
     const tex = new THREE.CanvasTexture(overlayCanvas);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(5, 4);
+    tex.repeat.set(18, 14);
     this.overlay = new THREE.Mesh(
       new THREE.PlaneGeometry(ARENA.halfWidth * 2 - 0.8, ARENA.deployMaxZ - ARENA.deployMinZ),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false, color: 0x7fe7ff, blending: THREE.AdditiveBlending, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.3, depthWrite: false, depthTest: false, color: 0x8fe4ff, blending: THREE.NormalBlending, toneMapped: false }),
     );
     this.overlay.rotation.x = -Math.PI / 2;
     this.overlay.position.set(0, 0.18, (ARENA.deployMinZ + ARENA.deployMaxZ) / 2);
@@ -143,13 +137,16 @@ export class Game implements BattleContext {
     this.scene.add(this.overlay);
 
     // "Pocket" deploy zones appear on the enemy side after a Princess Tower falls.
+    const pocketTex = tex.clone();
+    pocketTex.repeat.set(7, 10);
+    pocketTex.needsUpdate = true;
     for (const side of [-1, 1] as const) {
       const pocket = new THREE.Mesh(
-        new THREE.PlaneGeometry(7.2, 7.2),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.44, depthWrite: false, depthTest: false, color: 0xffc85a, blending: THREE.AdditiveBlending, toneMapped: false }),
+        new THREE.PlaneGeometry(7.2, ARENA.pocketFarZ - ARENA.pocketNearZ),
+        new THREE.MeshBasicMaterial({ map: pocketTex, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false, color: 0xffc85a, blending: THREE.NormalBlending, toneMapped: false }),
       );
       pocket.rotation.x = -Math.PI / 2;
-      pocket.position.set(side * 5, 0.19, -5.6);
+      pocket.position.set(side * ARENA.princessX, 0.19, -(ARENA.pocketNearZ + ARENA.pocketFarZ) / 2);
       pocket.renderOrder = 3;
       pocket.visible = false;
       this.scene.add(pocket);
@@ -475,7 +472,9 @@ export class Game implements BattleContext {
       if (side !== 0) {
         const fallen = this.towers.some((t) => t.team !== team && t.type === 'princess' && t.dead && Math.sign(t.x) === side);
         const laneX = side * ARENA.princessX;
-        const pocketZ = team === 0 ? z >= -9.2 && z <= -2.0 : z >= 2.0 && z <= 9.2;
+        const pocketZ = team === 0
+          ? z >= -ARENA.pocketFarZ && z <= -ARENA.pocketNearZ
+          : z >= ARENA.pocketNearZ && z <= ARENA.pocketFarZ;
         allowed = fallen && Math.abs(x - laneX) <= 3.6 && pocketZ;
       }
     }

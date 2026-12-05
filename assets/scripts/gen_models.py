@@ -51,6 +51,9 @@ C = {
     "stone": (0.48, 0.50, 0.52),
     "stone_dark": (0.30, 0.32, 0.35),
     "stone_light": (0.62, 0.64, 0.66),
+    "sandstone": (0.60, 0.54, 0.43),
+    "sandstone_light": (0.73, 0.66, 0.53),
+    "sandstone_dark": (0.41, 0.37, 0.30),
     "teal": (0.16, 0.52, 0.58),
     "pink": (0.86, 0.38, 0.56),
 }
@@ -621,49 +624,79 @@ def cannon():
 def princess_tower():
     L = []
     L += [
-        box("foundation", 2.40, 2.40, 0.40, 0, 0, 0.0, "stone", C["stone_dark"], bevel=0.04),
-        box("body", 1.90, 1.90, 1.70, 0, 0, 0.40, "stone", C["stone"], bevel=0.05),
-        box("band", 2.02, 2.02, 0.16, 0, 0, 1.90, "stone", C["stone_light"], bevel=0.025),
-        box("platform", 2.30, 2.30, 0.24, 0, 0, 2.06, "stone", C["stone_light"], bevel=0.03),
-        box("room", 1.30, 1.30, 0.90, 0, 0, 2.30, "stone", C["stone"], bevel=0.04),
-        cone("roof", 1.00, 0.02, 0.72, 0, 0, 3.20, "team", C["blue"], segs=4),
-        box("team_banner", 0.80, 0.03, 0.64, 0, 0.98, 1.12, "team", C["blue"]),
-        box("door", 0.46, 0.06, 0.72, 0, 0.97, 0.40, "wood", C["wood_dark"], bevel=0.02),
+        box("foundation_0", 3.06, 3.06, 0.20, 0, 0, 0.0, "stone", C["sandstone_dark"], bevel=0.05),
+        box("foundation_1", 2.76, 2.76, 0.16, 0, 0, 0.20, "stone", C["sandstone"], bevel=0.04),
+        box("body", 2.14, 2.14, 1.10, 0, 0, 0.36, "stone", C["sandstone"], bevel=0.05),
+        box("band", 2.26, 2.26, 0.12, 0, 0, 1.34, "stone", C["sandstone_dark"], bevel=0.02),
+        box("body_upper", 1.84, 1.84, 0.80, 0, 0, 1.46, "stone", C["sandstone_light"], bevel=0.04),
+        box("platform", 2.60, 2.60, 0.20, 0, 0, 2.26, "stone", C["sandstone_light"], bevel=0.03),
+        box("room", 1.26, 1.26, 0.76, 0, 0, 2.46, "stone", C["sandstone"], bevel=0.04),
+        cone("roof", 1.12, 0.02, 0.90, 0, 0, 3.22, "team", C["blue"], segs=4),
+        cyl("finial", 0.09, 0.16, 0, 0, 4.08, "metal", C["gold"], segs=6),
+        cyl("flag_pole", 0.025, 0.62, 0, 0, 4.16, "wood", C["wood_dark"], segs=5),
+        box("flag", 0.44, 0.03, 0.24, 0.24, 0, 4.55, "team", C["blue"]),
+        box("door", 0.50, 0.06, 0.72, 0, 1.075, 0.40, "wood", C["wood_dark"], bevel=0.02),
+        box("door_arch", 0.62, 0.05, 0.10, 0, 1.08, 1.12, "metal", C["gold"], bevel=0.01),
+        box("banner", 0.86, 0.035, 0.56, 0, 1.08, 0.86, "team", C["blue"]),
+        box("banner_rod_top", 0.98, 0.05, 0.05, 0, 1.09, 1.42, "metal", C["gold"], bevel=0.01),
+        box("banner_rod_bot", 0.98, 0.05, 0.05, 0, 1.09, 0.82, "metal", C["gold"], bevel=0.01),
+        box("banner_crest", 0.18, 0.03, 0.18, 0, 1.10, 1.10, "metal", C["gold"], bevel=0.01),
     ]
+    # corner buttresses
+    for i, (x, y) in enumerate([(-1.03, -1.03), (1.03, -1.03), (-1.03, 1.03), (1.03, 1.03)]):
+        L.append(box(f"buttress_{i}", 0.30, 0.30, 1.44, x, y, 0.36, "stone", C["sandstone_light"], bevel=0.025))
+    # arrow slits / windows
+    for i, (x, y, sx, sy) in enumerate([(0, 1.075, 0.22, 0.04), (0, -1.075, 0.22, 0.04), (-1.075, 0, 0.04, 0.22), (1.075, 0, 0.04, 0.22)]):
+        L.append(box(f"window_{i}", sx, sy, 0.34, x, y, 1.62, "eye", C["black"], bevel=0.01))
+        L.append(box(f"window_trim_{i}", sx + 0.10, sy + 0.02, 0.07, x, y * 1.002, 1.92, "metal", C["gold"], bevel=0.005))
     # crenellations around platform
-    for i, (x, y) in enumerate([(-1.0, -1.0), (0, -1.0), (1.0, -1.0), (-1.0, 0), (1.0, 0), (-1.0, 1.0), (0, 1.0), (1.0, 1.0)]):
-        L.append(box(f"crenel_{i}", 0.34, 0.34, 0.30, x, y, 2.30, "stone", C["stone_light"], bevel=0.02))
+    for i, (x, y) in enumerate([(-1.10, -1.10), (0, -1.10), (1.10, -1.10), (-1.10, 0), (1.10, 0), (-1.10, 1.10), (0, 1.10), (1.10, 1.10)]):
+        L.append(box(f"crenel_{i}", 0.34, 0.34, 0.28, x, y, 2.46, "stone", C["sandstone_light"], bevel=0.02))
     write("tower_princess", L)
 
 
 def king_tower():
     L = []
     L += [
-        box("foundation", 3.20, 3.20, 0.44, 0, 0, 0.0, "stone", C["stone_dark"], bevel=0.05),
-        box("body", 2.60, 2.60, 2.10, 0, 0, 0.44, "stone", C["stone"], bevel=0.06),
-        box("band", 2.72, 2.72, 0.18, 0, 0, 2.54, "stone", C["stone_light"], bevel=0.03),
-        box("platform", 3.00, 3.00, 0.26, 0, 0, 2.72, "stone", C["stone_light"], bevel=0.03),
-        box("keep", 1.80, 1.80, 1.20, 0, 0, 2.98, "stone", C["stone"], bevel=0.05),
-        box("team_banner_l", 0.90, 0.03, 0.90, -0.68, 1.32, 1.20, "team", C["blue"]),
-        box("team_banner_r", 0.90, 0.03, 0.90, 0.68, 1.32, 1.20, "team", C["blue"]),
-        box("door", 0.60, 0.07, 1.00, 0, 1.31, 0.44, "wood", C["wood_dark"], bevel=0.03),
+        box("foundation_0", 4.06, 4.06, 0.22, 0, 0, 0.0, "stone", C["sandstone_dark"], bevel=0.06),
+        box("foundation_1", 3.72, 3.72, 0.18, 0, 0, 0.22, "stone", C["sandstone"], bevel=0.05),
+        box("body", 3.00, 3.00, 1.35, 0, 0, 0.40, "stone", C["sandstone"], bevel=0.06),
+        box("band", 3.14, 3.14, 0.14, 0, 0, 1.60, "stone", C["sandstone_dark"], bevel=0.02),
+        box("body_upper", 2.55, 2.55, 0.95, 0, 0, 1.75, "stone", C["sandstone_light"], bevel=0.05),
+        box("platform", 3.52, 3.52, 0.22, 0, 0, 2.70, "stone", C["sandstone_light"], bevel=0.03),
+        box("keep", 1.90, 1.90, 1.10, 0, 0, 2.92, "stone", C["sandstone"], bevel=0.05),
+        box("keep_band", 2.02, 2.02, 0.10, 0, 0, 3.94, "stone", C["sandstone_dark"], bevel=0.02),
+        box("door", 0.70, 0.07, 1.02, 0, 1.515, 0.44, "wood", C["wood_dark"], bevel=0.03),
+        box("door_arch", 0.86, 0.05, 0.12, 0, 1.52, 1.50, "metal", C["gold"], bevel=0.01),
+        box("banner", 1.10, 0.04, 0.92, 0, 1.515, 1.64, "team", C["blue"]),
+        box("banner_top", 1.24, 0.06, 0.06, 0, 1.53, 2.54, "metal", C["gold"], bevel=0.01),
+        box("banner_bot", 1.24, 0.06, 0.06, 0, 1.53, 1.60, "metal", C["gold"], bevel=0.01),
+        box("banner_crest", 0.26, 0.03, 0.26, 0, 1.54, 1.98, "metal", C["gold"], bevel=0.01),
     ]
-    # four corner turrets
-    for i, (x, y) in enumerate([(-1.28, -1.28), (1.28, -1.28), (-1.28, 1.28), (1.28, 1.28)]):
+    # corner turrets
+    for i, (x, y) in enumerate([(-1.35, -1.35), (1.35, -1.35), (-1.35, 1.35), (1.35, 1.35)]):
         L += [
-            cyl(f"turret_{i}", 0.38, 2.40, x, y, 0.44, "stone", C["stone"], segs=8),
-            cone(f"turret_roof_{i}", 0.50, 0.02, 0.55, x, y, 2.84, "team", C["blue"], segs=8),
+            cyl(f"turret_{i}", 0.41, 2.75, x, y, 0.40, "stone", C["sandstone"], segs=8),
+            box(f"turret_ring_{i}", 0.70, 0.70, 0.10, x, y, 3.10, "stone", C["sandstone_light"], bevel=0.015),
+            cone(f"turret_roof_{i}", 0.55, 0.02, 0.68, x, y, 3.18, "team", C["blue"], segs=8),
+            sphere(f"turret_finial_{i}", 0.075, x, y, 3.90, "metal", C["gold"]),
         ]
+    # windows around the body and keep
+    for i, (x, y, sx, sy) in enumerate([(0, 1.51, 0.30, 0.05), (0, -1.51, 0.30, 0.05), (-1.51, 0, 0.05, 0.30), (1.51, 0, 0.05, 0.30)]):
+        L.append(box(f"window_low_{i}", sx, sy, 0.38, x, y, 0.88, "eye", C["black"], bevel=0.01))
+    for i, (x, y, sx, sy) in enumerate([(0, 1.285, 0.24, 0.04), (0, -1.285, 0.24, 0.04), (-1.285, 0, 0.04, 0.24), (1.285, 0, 0.04, 0.24)]):
+        L.append(box(f"window_high_{i}", sx, sy, 0.30, x, y, 2.12, "eye", C["black"], bevel=0.01))
+    # crenellations around the platform
+    for i, (x, y) in enumerate([(-1.55, -1.55), (0, -1.55), (1.55, -1.55), (-1.55, 0), (1.55, 0), (-1.55, 1.55), (0, 1.55), (1.55, 1.55)]):
+        L.append(box(f"crenel_{i}", 0.40, 0.40, 0.32, x, y, 2.92, "stone", C["sandstone_light"], bevel=0.02))
     # crown
     L += [
-        cyl("crown_base", 0.46, 0.14, 0, 0, 4.18, "metal", C["gold"], segs=8),
-        cone("crown_1", 0.10, 0.01, 0.26, 0, 0.34, 4.30, "metal", C["gold"], segs=4),
-        cone("crown_2", 0.10, 0.01, 0.26, -0.30, -0.18, 4.30, "metal", C["gold"], segs=4),
-        cone("crown_3", 0.10, 0.01, 0.26, 0.30, -0.18, 4.30, "metal", C["gold"], segs=4),
+        cyl("crown_base", 0.52, 0.14, 0, 0, 4.02, "metal", C["gold"], segs=8),
+        cone("crown_1", 0.11, 0.01, 0.30, 0, 0.34, 4.14, "metal", C["gold"], segs=4),
+        cone("crown_2", 0.11, 0.01, 0.30, -0.30, -0.18, 4.14, "metal", C["gold"], segs=4),
+        cone("crown_3", 0.11, 0.01, 0.30, 0.30, -0.18, 4.14, "metal", C["gold"], segs=4),
+        sphere("crown_jewel", 0.07, 0, 0, 4.10, "metal", C["gold"]),
     ]
-    # crenellations
-    for i, (x, y) in enumerate([(-1.32, -1.32), (0, -1.32), (1.32, -1.32), (-1.32, 1.32), (0, 1.32), (1.32, 1.32), (-1.32, 0), (1.32, 0)]):
-        L.append(box(f"crenel_{i}", 0.40, 0.40, 0.34, x, y, 2.98, "stone", C["stone_light"], bevel=0.02))
     write("tower_king", L)
 
 
@@ -703,25 +736,70 @@ def rock():
 
 def bridge():
     L = [
-        box("deck", 2.80, 4.40, 0.24, 0, 0, 0.0, "stone", C["stone"], bevel=0.03),
-        box("rail_l", 0.18, 4.40, 0.34, -1.31, 0, 0.20, "stone", C["stone_light"], bevel=0.02),
-        box("rail_r", 0.18, 4.40, 0.34, 1.31, 0, 0.20, "stone", C["stone_light"], bevel=0.02),
-        box("post_l1", 0.24, 0.24, 0.60, -1.31, -2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
-        box("post_l2", 0.24, 0.24, 0.60, -1.31, 2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
-        box("post_r1", 0.24, 0.24, 0.60, 1.31, -2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
-        box("post_r2", 0.24, 0.24, 0.60, 1.31, 2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
+        box("pier_l", 0.42, 4.90, 0.34, -1.55, 0, 0.0, "stone", C["stone_dark"], bevel=0.03),
+        box("pier_r", 0.42, 4.90, 0.34, 1.55, 0, 0.0, "stone", C["stone_dark"], bevel=0.03),
+        box("deck_base", 2.96, 4.86, 0.12, 0, 0, 0.24, "stone", C["stone"], bevel=0.02),
+        box("rail_l", 0.16, 4.80, 0.16, -1.56, 0, 0.86, "stone", C["stone_light"], bevel=0.02),
+        box("rail_r", 0.16, 4.80, 0.16, 1.56, 0, 0.86, "stone", C["stone_light"], bevel=0.02),
+        box("post_l1", 0.26, 0.26, 1.02, -1.56, -2.24, 0.16, "stone", C["stone_light"], bevel=0.02),
+        box("post_l2", 0.26, 0.26, 1.02, -1.56, 2.24, 0.16, "stone", C["stone_light"], bevel=0.02),
+        box("post_r1", 0.26, 0.26, 1.02, 1.56, -2.24, 0.16, "stone", C["stone_light"], bevel=0.02),
+        box("post_r2", 0.26, 0.26, 1.02, 1.56, 2.24, 0.16, "stone", C["stone_light"], bevel=0.02),
+        box("cap_l1", 0.34, 0.34, 0.10, -1.56, -2.24, 1.18, "metal", C["gold"], bevel=0.015),
+        box("cap_l2", 0.34, 0.34, 0.10, -1.56, 2.24, 1.18, "metal", C["gold"], bevel=0.015),
+        box("cap_r1", 0.34, 0.34, 0.10, 1.56, -2.24, 1.18, "metal", C["gold"], bevel=0.015),
+        box("cap_r2", 0.34, 0.34, 0.10, 1.56, 2.24, 1.18, "metal", C["gold"], bevel=0.015),
+        sphere("lamp_l1", 0.065, -1.56, -2.24, 1.34, "flame", C["gold"], emissive=C["gold"]),
+        sphere("lamp_l2", 0.065, -1.56, 2.24, 1.34, "flame", C["gold"], emissive=C["gold"]),
+        sphere("lamp_r1", 0.065, 1.56, -2.24, 1.34, "flame", C["gold"], emissive=C["gold"]),
+        sphere("lamp_r2", 0.065, 1.56, 2.24, 1.34, "flame", C["gold"], emissive=C["gold"]),
     ]
+    # wooden planks across the whole span
+    for i in range(9):
+        y = -2.0 + i * 0.5
+        color = C["wood"] if i % 2 == 0 else C["wood_dark"]
+        L.append(box(f"plank_{i}", 2.88, 0.44, 0.08, 0, y, 0.32, "wood", color, bevel=0.008))
+    # small gold trim on the side beams
+    for i, s in enumerate((-1, 1)):
+        L.append(box(f"beam_trim_{i}", 0.20, 4.80, 0.06, s * 1.56, 0, 0.74, "metal", C["gold"], bevel=0.005))
     write("prop_bridge", L)
+
+
+def arena_tower():
+    L = [
+        box("foundation_0", 1.98, 1.98, 0.20, 0, 0, 0.0, "stone", C["sandstone_dark"], bevel=0.04),
+        box("foundation_1", 1.74, 1.74, 0.16, 0, 0, 0.20, "stone", C["sandstone"], bevel=0.03),
+        box("body", 1.38, 1.38, 2.45, 0, 0, 0.36, "stone", C["sandstone"], bevel=0.05),
+        box("band", 1.50, 1.50, 0.10, 0, 0, 1.55, "stone", C["sandstone_dark"], bevel=0.02),
+        box("band_2", 1.50, 1.50, 0.10, 0, 0, 2.35, "stone", C["sandstone_dark"], bevel=0.02),
+        box("platform", 1.82, 1.82, 0.18, 0, 0, 2.81, "stone", C["sandstone_light"], bevel=0.03),
+        box("room", 0.96, 0.96, 0.62, 0, 0, 2.99, "stone", C["sandstone"], bevel=0.03),
+        cone("roof", 0.94, 0.02, 0.82, 0, 0, 3.61, "roof", C["teal"], segs=4),
+        cyl("finial", 0.075, 0.14, 0, 0, 4.37, "metal", C["gold"], segs=6),
+        cyl("flag_pole", 0.022, 0.58, 0, 0, 4.44, "wood", C["wood_dark"], segs=5),
+        box("flag", 0.40, 0.03, 0.22, 0.22, 0, 4.80, "cloth", C["gold"]),
+        box("door", 0.38, 0.055, 0.68, 0, 0.695, 0.38, "wood", C["wood_dark"], bevel=0.02),
+        box("door_arch", 0.48, 0.04, 0.08, 0, 0.70, 1.04, "metal", C["gold"], bevel=0.01),
+        box("banner", 0.60, 0.03, 0.72, 0, 0.695, 1.20, "cloth", C["gold"]),
+        box("banner_mark", 0.20, 0.02, 0.20, 0, 0.70, 1.44, "metal", C["teal"], bevel=0.01),
+    ]
+    for i, (x, y, sx, sy) in enumerate([(0, 0.695, 0.18, 0.04), (0, -0.695, 0.18, 0.04), (-0.695, 0, 0.04, 0.18), (0.695, 0, 0.04, 0.18)]):
+        L.append(box(f"window_{i}", sx, sy, 0.28, x, y, 1.92, "eye", C["black"], bevel=0.01))
+    for i, (x, y) in enumerate([(-0.76, -0.76), (0, -0.76), (0.76, -0.76), (-0.76, 0), (0.76, 0), (-0.76, 0.76), (0, 0.76), (0.76, 0.76)]):
+        L.append(box(f"crenel_{i}", 0.26, 0.26, 0.24, x, y, 2.99, "stone", C["sandstone_light"], bevel=0.015))
+    write("prop_arena_tower", L)
 
 
 def torch():
     L = [
-        cyl("base", 0.20, 0.10, 0, 0, 0.0, "metal", C["iron"], segs=8),
-        cyl("pole", 0.055, 1.10, 0, 0, 0.08, "wood", C["wood_dark"], segs=7),
-        cyl("cup", 0.14, 0.20, 0, 0, 1.14, "metal", C["steel_dark"], segs=8),
-        cone("flame", 0.16, 0.01, 0.38, 0, 0, 1.33, "flame", C["orange"], segs=6, emissive=C["orange"]),
-        cone("flame_core", 0.09, 0.01, 0.28, 0, 0, 1.38, "flame", C["gold"], segs=6, emissive=C["gold"]),
-        sphere("ember", 0.045, 0.10, 0.02, 1.55, "flame", C["gold"], emissive=C["gold"]),
+        box("base", 0.46, 0.46, 0.12, 0, 0, 0.0, "stone", C["stone_dark"], bevel=0.03),
+        cyl("pole", 0.065, 1.28, 0, 0, 0.10, "wood", C["wood_dark"], segs=7),
+        cyl("grip", 0.09, 0.10, 0, 0, 0.72, "metal", C["iron"], segs=8),
+        cyl("cup", 0.19, 0.24, 0, 0, 1.34, "metal", C["steel_dark"], segs=8),
+        cyl("rim", 0.22, 0.06, 0, 0, 1.55, "metal", C["gold"], segs=8),
+        cone("flame", 0.18, 0.01, 0.48, 0, 0, 1.54, "flame", C["orange"], segs=6, emissive=C["orange"]),
+        cone("flame_core", 0.10, 0.01, 0.34, 0, 0, 1.61, "flame", C["gold"], segs=6, emissive=C["gold"]),
+        sphere("ember", 0.05, 0.12, 0.02, 1.92, "flame", C["gold"], emissive=C["gold"]),
     ]
     write("prop_torch", L)
 
@@ -767,7 +845,7 @@ def main():
     for fn in [
         knight, archer, skeleton, goblin, barbarian, giant, musketeer, hog,
         dragon, wizard, minion, valkyrie, prince, witch, mini_pekka, bomber, balloon,
-        cannon, princess_tower, king_tower, tree, bush, rock, bridge, torch, fireball, arrows, zap,
+        cannon, princess_tower, king_tower, arena_tower, tree, bush, rock, bridge, torch, fireball, arrows, zap,
     ]:
         fn()
     print(f"wrote {len(list(SRC.glob('*.forma')))} forma files to {SRC}")

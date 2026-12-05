@@ -54,7 +54,7 @@ export const MODEL_KEYS = [
   'unit_skeleton', 'unit_goblin', 'unit_archer', 'unit_knight', 'unit_barbarian',
   'unit_giant', 'unit_musketeer', 'unit_hog', 'unit_dragon', 'unit_wizard',
   'unit_minion', 'unit_valkyrie', 'unit_prince', 'unit_witch', 'unit_minipekka', 'unit_balloon', 'unit_bomber',
-  'building_cannon', 'tower_princess', 'tower_king',
+  'building_cannon', 'tower_princess', 'tower_king', 'prop_arena_tower',
   'prop_tree', 'prop_bush', 'prop_rock', 'prop_bridge', 'prop_torch',
   'spell_fireball', 'spell_arrows',
 ];
