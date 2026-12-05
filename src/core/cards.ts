@@ -33,13 +33,15 @@ export interface CardDef {
   lifetime?: number;
   charge?: { distance: number; multiplier: number };
   spawner?: { cardId: string; interval: number; max: number };
+  deathArea?: { radius: number; damage: number; towerMultiplier: number };
   /** spell stats */
   spell?: {
     radius: number;
     damage: number;
     delay: number;
     towerMultiplier: number;
-    style: 'fireball' | 'arrows';
+    style: 'fireball' | 'arrows' | 'zap';
+    stun?: number;
   };
   /** visual scale of the GLB */
   scale?: number;
@@ -174,16 +176,44 @@ export const CARDS: CardDef[] = [
     desc: '持续召唤骷髅的女巫，攻击频率高。站桩越久越难处理。',
   },
   {
+    id: 'mini-pekka', name: '迷你皮卡', cost: 4, kind: 'troop', rarity: 'rare',
+    icon: 'assets/models/icons/unit_minipekka.png', model: 'unit_minipekka',
+    count: 1, hp: 600, dmg: 325, hitSpeed: 1.6, range: 0.75, speed: 1.5, radius: 0.3,
+    targets: 'ground', deployTime: 1.0, scale: 0.95, height: 1.3,
+    desc: '高速高单体的机械杀手。一刀砍碎法师和火枪手，但怕人海和拉扯。',
+  },
+  {
+    id: 'balloon', name: '气球', cost: 5, kind: 'troop', rarity: 'epic',
+    icon: 'assets/models/icons/unit_balloon.png', model: 'unit_balloon',
+    count: 1, hp: 1050, dmg: 600, hitSpeed: 2.0, range: 0.6, speed: 0.9, radius: 0.45,
+    targets: 'buildings', flying: true, deployTime: 1.0, scale: 1.0, height: 2.3,
+    deathArea: { radius: 2.5, damage: 150, towerMultiplier: 0.3 },
+    desc: '飞行的建筑杀手，只攻塔。被击落时会掉下炸弹，造成范围伤害。',
+  },
+  {
+    id: 'bomber', name: '炸弹人', cost: 2, kind: 'troop', rarity: 'common',
+    icon: 'assets/models/icons/unit_bomber.png', model: 'unit_bomber',
+    count: 1, hp: 119, dmg: 83, hitSpeed: 1.8, range: 4.5, speed: 1.0, radius: 0.22,
+    targets: 'ground', splash: 1.5, deployTime: 1.0, scale: 0.85, height: 1.15,
+    desc: '两费的地面范围投弹手。清骷髅、哥布林很划算，但完全打不了空中。',
+  },
+  {
     id: 'fireball', name: '火球', cost: 4, kind: 'spell', rarity: 'rare',
     icon: 'assets/models/icons/spell_fireball.png',
     spell: { radius: 2.5, damage: 325, delay: 0.55, towerMultiplier: 0.30, style: 'fireball' },
-    desc: '范围内高额伤害，对皇家塔只有 35%。也能用来斩杀残血塔。',
+    desc: '范围内高额伤害，对皇家塔只有 30%。也能用来斩杀残血塔。',
   },
   {
     id: 'arrows', name: '箭雨', cost: 3, kind: 'spell', rarity: 'common',
     icon: 'assets/models/icons/spell_arrows.png',
     spell: { radius: 4.0, damage: 115, delay: 0.7, towerMultiplier: 0.30, style: 'arrows' },
     desc: '大面积箭雨，清理骷髅、哥布林和亡灵军团最划算。',
+  },
+  {
+    id: 'zap', name: '电击', cost: 2, kind: 'spell', rarity: 'common',
+    icon: 'assets/models/icons/spell_zap.png',
+    spell: { radius: 2.5, damage: 80, delay: 0.25, towerMultiplier: 0.40, style: 'zap', stun: 1.0 },
+    desc: '小范围电击，伤害不高但能让范围内的敌军短暂瘫痪，适合打断和保塔。',
   },
 ];
 
@@ -208,6 +238,10 @@ export const DECK_PRESETS: { id: string; name: string; note: string; deck: strin
     id: 'control', name: '防守控制', note: '先守后攻 · 赚费反击',
     deck: ['knight', 'cannon', 'musketeer', 'witch', 'fireball', 'skeletons', 'archers', 'prince'],
   },
+  {
+    id: 'air', name: '气球空袭', note: '空中重锤 · 死亡炸弹',
+    deck: ['balloon', 'mini-pekka', 'bomber', 'zap', 'skeletons', 'musketeer', 'valkyrie', 'arrows'],
+  },
 ];
 
 export const ENEMY_DECKS: string[][] = [
@@ -215,6 +249,7 @@ export const ENEMY_DECKS: string[][] = [
   ['hog', 'goblins', 'skeletons', 'fireball', 'knight', 'archers', 'cannon', 'arrows'],
   ['giant', 'musketeer', 'dragon', 'barbarians', 'arrows', 'skeletons', 'valkyrie', 'fireball'],
   ['prince', 'witch', 'valkyrie', 'skeletons', 'arrows', 'musketeer', 'goblins', 'fireball'],
+  ['balloon', 'mini-pekka', 'bomber', 'zap', 'skeletons', 'musketeer', 'valkyrie', 'arrows'],
 ];
 
 export function averageCost(deck: string[]): number {

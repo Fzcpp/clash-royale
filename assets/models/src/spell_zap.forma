@@ -1,0 +1,5 @@
+units("m")
+bolt = extrude2d([(0.000, 0.780), (0.260, 0.780), (0.120, 0.340), (0.340, 0.340), (-0.060, -0.580), (0.030, 0.000), (-0.220, 0.000)], 0.0, 0.14) | mat("zap", color=(1.0,0.86,0.22), roughness=0.35, emissive=(1.0,0.76,0.12), emissive_strength=2.2)
+spark_1 = sphere(0.055) | move(-0.280, 0.380, 0.050) | mat("zap", color=(0.880, 0.670, 0.240), roughness=0.70, metallic=0.00, emissive=(0.880, 0.670, 0.240), emissive_strength=1.60)
+spark_2 = sphere(0.040) | move(0.280, -0.280, 0.100) | mat("zap", color=(0.880, 0.670, 0.240), roughness=0.70, metallic=0.00, emissive=(0.880, 0.670, 0.240), emissive_strength=1.60)
+spark_3 = sphere(0.030) | move(0.340, 0.420, 0.020) | mat("zap", color=(0.880, 0.670, 0.240), roughness=0.70, metallic=0.00, emissive=(0.880, 0.670, 0.240), emissive_strength=1.60)

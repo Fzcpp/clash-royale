@@ -27,7 +27,7 @@
 
 ## 代码结构
 
-- `src/core/cards.ts`：18 张卡牌的数值、稀有度、图标、预设卡组。改卡先改这里。
+- `src/core/cards.ts`：22 张卡牌的数值、稀有度、图标、预设卡组。改卡先改这里。
 - `src/game/game.ts`：对局状态机（倒计时/常规/加时/结算）、圣水、手牌循环、部署合法性、皇冠与胜负判定；也是 `BattleContext` 的实现者。
 - `src/game/entities.ts`：`Unit` / `Tower` / `Projectile` / `SpellCast` / 血条。单位寻路、过桥、仇恨、范围伤害都在这里。
 - `src/game/ai.ts`：三档 AI 的防守/推进/法术决策。
@@ -56,3 +56,4 @@
   7. 窄屏（约 800×600）不溢出，触屏点选可用；
   8. `npm run check` 通过，`site/` 体积正常。
 - `window.__game` 暴露当前 Game 实例，便于控制台快速检查（phase/elixir/units/towers）。
+

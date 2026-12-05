@@ -474,6 +474,84 @@ def witch():
     write("unit_witch", L)
 
 
+def mini_pekka():
+    L = humanoid(
+        torso_w=0.38, torso_d=0.26, torso_h=0.38, torso_z=0.42,
+        head_w=0.24, head_d=0.24, head_h=0.24, head_z=0.80,
+        arm_w=0.11, arm_d=0.12, arm_h=0.34, arm_x=0.24, arm_z=0.76,
+        leg_w=0.13, leg_d=0.14, leg_h=0.42, leg_x=0.10,
+        torso_color=C["steel_dark"], head_color=C["steel_dark"],
+        arm_color=C["steel_dark"], leg_color=C["iron"],
+    )
+    L += [
+        box("jaw", 0.20, 0.05, 0.08, 0, 0.13, 0.78, "metal", C["iron"]),
+        cone("horn_l", 0.075, 0.01, 0.22, -0.13, 0, 1.04, "team", C["blue"], segs=5),
+        cone("horn_r", 0.075, 0.01, 0.22, 0.13, 0, 1.04, "team", C["blue"], segs=5),
+        box("visor", 0.20, 0.04, 0.08, 0, 0.135, 0.89, "metal", C["iron"]),
+        box("pauldron_l", 0.14, 0.22, 0.10, -0.25, 0, 0.68, "metal", C["steel_dark"], bevel=0.02),
+        box("pauldron_r", 0.14, 0.22, 0.10, 0.25, 0, 0.68, "metal", C["steel_dark"], bevel=0.02),
+        box("chest_light", 0.16, 0.025, 0.10, 0, 0.13, 0.60, "team", C["blue"], bevel=0.01),
+        box("belt", 0.40, 0.27, 0.06, 0, 0, 0.40, "leather", C["leather_dark"]),
+    ]
+    L += eye("eye_l", -0.055, 0.13, 0.91, 0.045, C["teal"]) + eye("eye_r", 0.055, 0.13, 0.91, 0.045, C["teal"])
+    # A heavier version of the knight's sword.
+    L += [
+        box("weapon_grip", 0.05, 0.05, 0.16, 0.30, 0.02, 0.50, "leather", C["leather_dark"]),
+        box("weapon_guard", 0.22, 0.07, 0.05, 0.30, 0.02, 0.65, "metal", C["steel"], bevel=0.012),
+        box("weapon_blade", 0.08, 0.04, 0.58, 0.30, 0.02, 0.70, "metal", C["steel"], bevel=0.01),
+        cone("weapon_tip", 0.04, 0.0, 0.12, 0.30, 0.02, 1.28, "metal", C["steel"], segs=4),
+    ]
+    write("unit_minipekka", L)
+
+
+def bomber():
+    L = humanoid(
+        torso_w=0.26, torso_d=0.16, torso_h=0.30, torso_color=C["bone"],
+        head_color=C["bone"], arm_color=C["bone"], leg_color=C["bone"],
+        arm_w=0.06, arm_h=0.28, leg_w=0.08, leg_h=0.34,
+    )
+    L += [
+        box("cap", 0.26, 0.24, 0.10, 0, 0, 1.00, "leather", C["leather_dark"], bevel=0.02),
+        box("goggle_l", 0.07, 0.03, 0.07, -0.06, 0.115, 0.94, "metal", C["gold"], bevel=0.01),
+        box("goggle_r", 0.07, 0.03, 0.07, 0.06, 0.115, 0.94, "metal", C["gold"], bevel=0.01),
+        box("team_scarf", 0.27, 0.02, 0.06, 0, 0.10, 0.56, "team", C["blue"]),
+        box("ribs", 0.26, 0.16, 0.04, 0, 0, 0.52, "bone", C["bone"]),
+        box("ribs2", 0.24, 0.16, 0.04, 0, 0, 0.60, "bone", C["bone"]),
+    ]
+    L += eye("eye_l", -0.05, 0.09, 0.88, 0.035, C["black"]) + eye("eye_r", 0.05, 0.09, 0.88, 0.035, C["black"])
+    L += [
+        sphere("weapon_bomb", 0.13, 0.32, 0.10, 0.42, "metal", C["black"]),
+        cyl("weapon_fuse", 0.014, 0.14, 0.32, 0.10, 0.54, "rope", C["gold"], segs=5),
+        sphere("weapon_spark", 0.04, 0.32, 0.10, 0.69, "orb", C["orange"], emissive=C["orange"]),
+    ]
+    write("unit_bomber", L)
+
+
+def balloon():
+    L = [
+        # Envelope and rigging. Team material makes the whole balloon red/blue.
+        "envelope = revolve([(0.0, 1.00), (0.32, 1.08), (0.56, 1.30), (0.64, 1.58), (0.56, 1.88), (0.34, 2.08), (0.0, 2.16)], segs=12) | mat(\"team\", color=(0.16,0.38,0.72), roughness=0.8)",
+        cyl("basket", 0.24, 0.40, 0, 0, 0.24, "wood", C["wood"], segs=8),
+        box("basket_rim", 0.52, 0.52, 0.06, 0, 0, 0.62, "wood", C["wood_dark"], bevel=0.02),
+        box("pilot_head", 0.18, 0.17, 0.18, 0, 0, 0.68, "bone", C["bone"], bevel=0.02),
+        box("pilot_scarf", 0.20, 0.02, 0.06, 0, 0.09, 0.72, "team", C["blue"]),
+        sphere("bomb", 0.12, 0, 0, 0.12, "metal", C["black"]),
+        cyl("fuse", 0.013, 0.12, 0, 0, 0.23, "rope", C["gold"], segs=5),
+        sphere("fuse_spark", 0.035, 0, 0, 0.37, "orb", C["orange"], emissive=C["orange"]),
+        box("sack_1", 0.13, 0.12, 0.12, -0.18, 0.05, 0.25, "leather", C["leather"]),
+        box("sack_2", 0.12, 0.11, 0.11, 0.17, -0.04, 0.26, "leather", C["leather_dark"]),
+    ]
+    L += [
+        tube("rope_1", [(-0.22, -0.02, 0.58), (-0.34, -0.02, 1.05)], 0.012, "rope", C["leather_dark"]),
+        tube("rope_2", [(0.22, -0.02, 0.58), (0.34, -0.02, 1.05)], 0.012, "rope", C["leather_dark"]),
+        tube("rope_3", [(-0.02, 0.20, 0.58), (-0.02, 0.28, 1.05)], 0.012, "rope", C["leather_dark"]),
+        tube("rope_4", [(-0.02, -0.22, 0.58), (-0.02, -0.30, 1.05)], 0.012, "rope", C["leather_dark"]),
+    ]
+    L += eye("eye_l", -0.045, 0.09, 0.83, 0.025, C["black"]) + eye("eye_r", 0.045, 0.09, 0.83, 0.025, C["black"])
+    write("unit_balloon", L)
+
+
+
 # --------------------------------------------------------------------------
 # buildings
 # --------------------------------------------------------------------------
@@ -596,12 +674,26 @@ def arrows():
     write("spell_arrows", L)
 
 
+def zap():
+    bolt = [
+        (0.00, 0.78), (0.26, 0.78), (0.12, 0.34), (0.34, 0.34),
+        (-0.06, -0.58), (0.03, 0.00), (-0.22, 0.00),
+    ]
+    L = [
+        f'bolt = extrude2d([{", ".join(f"({x:.3f}, {y:.3f})" for x, y in bolt)}], 0.0, 0.14) | mat("zap", color=(1.0,0.86,0.22), roughness=0.35, emissive=(1.0,0.76,0.12), emissive_strength=2.2)',
+        sphere("spark_1", 0.055, -0.28, 0.38, 0.05, "zap", C["gold"], emissive=C["gold"]),
+        sphere("spark_2", 0.04, 0.28, -0.28, 0.10, "zap", C["gold"], emissive=C["gold"]),
+        sphere("spark_3", 0.03, 0.34, 0.42, 0.02, "zap", C["gold"], emissive=C["gold"]),
+    ]
+    write("spell_zap", L)
+
+
 # --------------------------------------------------------------------------
 def main():
     for fn in [
         knight, archer, skeleton, goblin, barbarian, giant, musketeer, hog,
-        dragon, wizard, minion, valkyrie, prince, witch,
-        cannon, princess_tower, king_tower, tree, rock, bridge, fireball, arrows,
+        dragon, wizard, minion, valkyrie, prince, witch, mini_pekka, bomber, balloon,
+        cannon, princess_tower, king_tower, tree, rock, bridge, fireball, arrows, zap,
     ]:
         fn()
     print(f"wrote {len(list(SRC.glob('*.forma')))} forma files to {SRC}")

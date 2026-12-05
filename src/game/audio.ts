@@ -94,6 +94,7 @@ export class AudioEngine {
       case 'gun': this.hiss(0.12, 0.22, 1800, 'highpass'); this.tone(150, 0.08, 'square', 0.06, 80); break;
       case 'cannon': this.tone(100, 0.28, 'sine', 0.2, 36); this.hiss(0.18, 0.16, 500); break;
       case 'fireball': this.hiss(0.4, 0.2, 700, 'bandpass'); this.tone(130, 0.45, 'sawtooth', 0.12, 45); break;
+      case 'zap': this.tone(1400, 0.12, 'square', 0.06, 380); this.tone(900, 0.18, 'sawtooth', 0.035, 160, 0.03); break;
       case 'explosion': this.hiss(0.55, 0.3, 600); this.tone(90, 0.5, 'sine', 0.24, 28); break;
       case 'towerdown': this.hiss(0.9, 0.4, 500); this.tone(70, 0.9, 'sine', 0.3, 22); this.tone(120, 0.5, 'square', 0.08, 40); break;
       case 'crown': this.tone(880, 0.16, 'triangle', 0.1); this.tone(1320, 0.22, 'triangle', 0.08, 1320, 0.07); break;

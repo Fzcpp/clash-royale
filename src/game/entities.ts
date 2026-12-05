@@ -250,6 +250,7 @@ export class Unit {
   private dieTimer = 0;
   private hitPulse = 0;
   private trailTimer = 0;
+  private stunTimer = 0;
 
   constructor(ctx: BattleContext, card: CardDef, team: Team, x: number, z: number, opts: { deployTime?: number; summoned?: boolean } = {}) {
     this.ctx = ctx;
@@ -322,6 +323,13 @@ export class Unit {
       this.deployTimer -= dt;
       this.rig?.setState('idle');
       this.rig?.update(dt);
+      return;
+    }
+    if (this.stunTimer > 0) {
+      this.stunTimer = Math.max(0, this.stunTimer - dt);
+      this.rig?.setState('idle');
+      this.rig?.update(dt);
+      this.ctx.effects.spawn(this.x, this.flying ? 1.15 : 0.55, this.z, 1, new THREE.Color(0x8fe6ff), { speed: 0.2, up: 0.8, size: 0.12, life: 0.25, gravity: 0 });
       return;
     }
 
@@ -561,11 +569,12 @@ export class Unit {
     if (isRanged) {
       const style: ProjectileStyle =
         this.card.id === 'musketeer' ? 'bullet' :
+        this.card.id === 'bomber' ? 'cannonball' :
         this.card.id === 'dragon' || this.card.id === 'wizard' ? 'fireball' :
         this.card.id === 'witch' ? 'magic' : 'arrow';
       const from = new THREE.Vector3(this.x, this.flying ? 1.15 : this.card.height ? this.card.height * 0.55 : 0.7, this.z);
-      this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, new THREE.Vector3((target as Unit).x, targetY, (target as Unit).z), style === 'arrow' ? 14 : 12, damage, style, target, this.card.splash));
-      this.ctx.audio.play(style === 'bullet' ? 'gun' : style === 'fireball' ? 'fireball' : 'arrow');
+      this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, new THREE.Vector3((target as Unit).x, targetY, (target as Unit).z), style === 'arrow' ? 14 : 12, damage, style, target, this.card.splash, 1, this.card.targets === 'all'));
+      this.ctx.audio.play(style === 'bullet' ? 'gun' : style === 'fireball' ? 'fireball' : style === 'cannonball' ? 'cannon' : 'arrow');
     } else {
       this.applyMeleeDamage(target, damage);
       this.ctx.audio.play('sword');
@@ -587,6 +596,12 @@ export class Unit {
     else target.takeDamage(damage);
   }
 
+  stun(seconds: number): void {
+    if (this.dead) return;
+    this.stunTimer = Math.max(this.stunTimer, seconds);
+    this.ctx.effects.spawn(this.x, this.flying ? 1.15 : 0.55, this.z, 3, new THREE.Color(0x8fe6ff), { speed: 1.2, up: 1.2, size: 0.12, life: 0.3 });
+  }
+
   takeDamage(amount: number): void {
     if (this.dead) return;
     this.hp = Math.max(0, this.hp - amount);
@@ -604,6 +619,12 @@ export class Unit {
     this.rig?.setState('die');
     this.ctx.effects.burst(this.x, this.flying ? 1.15 : 0.5, this.z, this.team === 0 ? 0x66aaff : 0xff6b6b, 8, 0.7);
     if (byEnemy) this.ctx.audio.play('hit');
+    if (byEnemy && this.card.deathArea) {
+      const area = this.card.deathArea;
+      this.ctx.dealAreaDamage(this.team === 0 ? 1 : 0, this.x, this.z, area.radius, area.damage, area.towerMultiplier, true);
+      this.ctx.effects.explosion(this.x, this.flying ? 1.0 : 0.35, this.z, area.radius, true);
+      this.ctx.audio.play('explosion');
+    }
     this.ctx.onUnitDied(this);
   }
 
@@ -645,13 +666,14 @@ export class Projectile {
   private style: ProjectileStyle;
   private splash: number;
   private towerMultiplier: number;
+  private hitAir: boolean;
   private life = 3;
   private trail = 0;
 
   constructor(
     ctx: BattleContext, team: Team, from: THREE.Vector3, to: THREE.Vector3,
     speed: number, damage: number, style: ProjectileStyle, target: Unit | Tower | null, splash = 0,
-    towerMultiplier = 1,
+    towerMultiplier = 1, hitAir = true,
   ) {
     this.ctx = ctx;
     this.team = team;
@@ -663,6 +685,7 @@ export class Projectile {
     this.target = target;
     this.splash = splash;
     this.towerMultiplier = towerMultiplier;
+    this.hitAir = hitAir;
 
     let geo: THREE.BufferGeometry;
     let mat: THREE.Material;
@@ -723,7 +746,7 @@ export class Projectile {
     const p = this.mesh.position;
     if (this.damage > 0) {
       if (this.splash > 0) {
-        this.ctx.dealAreaDamage(this.team === 0 ? 1 : 0, p.x, p.z, this.splash, this.damage, this.towerMultiplier, true);
+        this.ctx.dealAreaDamage(this.team === 0 ? 1 : 0, p.x, p.z, this.splash, this.damage, this.towerMultiplier, this.hitAir);
         if (this.style === 'fireball') this.ctx.effects.explosion(p.x, p.y, p.z, this.splash * 0.85, true);
         else this.ctx.effects.dust(p.x, p.z, 0xe8fff2, 14);
       } else if (this.target && !(this.target as Unit).dead) {
@@ -763,7 +786,7 @@ export class SpellCast {
     this.x = x;
     this.z = z;
     this.timer = card.spell?.delay ?? 0.6;
-    const color = card.spell?.style === 'arrows' ? 0xd9ffe9 : 0xffa733;
+    const color = card.spell?.style === 'arrows' ? 0xd9ffe9 : card.spell?.style === 'zap' ? 0x8fe6ff : 0xffa733;
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.86, 1, 40),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }),
@@ -797,11 +820,22 @@ export class SpellCast {
     this.telegraph.geometry.dispose();
     this.ctx.scene.remove(this.light);
     const spell = this.card.spell!;
-    this.ctx.effects.ring(this.x, this.z, spell.radius * 0.3, spell.radius * 1.15, spell.style === 'arrows' ? 0xd9ffe9 : 0xffa733, 0.6);
+    const ringColor = spell.style === 'arrows' ? 0xd9ffe9 : spell.style === 'zap' ? 0x8fe6ff : 0xffa733;
+    this.ctx.effects.ring(this.x, this.z, spell.radius * 0.3, spell.radius * 1.15, ringColor, 0.6);
     if (spell.style === 'fireball') {
       const from = new THREE.Vector3(this.x + 1.5, 14, this.z + 2);
       this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, new THREE.Vector3(this.x, 0.2, this.z), 26, spell.damage, 'fireball', null, spell.radius, spell.towerMultiplier));
       this.ctx.audio.play('fireball');
+    } else if (spell.style === 'zap') {
+      this.ctx.dealAreaDamage(this.team === 0 ? 1 : 0, this.x, this.z, spell.radius, spell.damage, spell.towerMultiplier, true);
+      for (const u of this.ctx.units) {
+        if (u.dead || u.team === this.team) continue;
+        if (Math.hypot(u.x - this.x, u.z - this.z) <= spell.radius + u.radius) u.stun(spell.stun ?? 1);
+      }
+      this.ctx.effects.spawn(this.x, 0.7, this.z, 42, new THREE.Color(0x9fe9ff), { speed: 5.5, up: 5.5, size: 0.16, life: 0.5, gravity: 2, spread: 0.5 });
+      this.ctx.effects.explosion(this.x, 0.5, this.z, 1.2, false);
+      this.ctx.effects.ring(this.x, this.z, 0.4, spell.radius * 1.15, 0x8fe6ff, 0.45);
+      this.ctx.audio.play('zap');
     } else {
       const from = new THREE.Vector3(this.x, 15, this.z);
       this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, new THREE.Vector3(this.x, 0.15, this.z), 30, spell.damage, 'arrow', null, spell.radius, spell.towerMultiplier));
@@ -824,5 +858,6 @@ export class SpellCast {
     this.ctx.scene.remove(this.light);
   }
 }
+
 
 

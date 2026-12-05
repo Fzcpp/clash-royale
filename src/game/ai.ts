@@ -127,12 +127,14 @@ export class Ai {
     const lane = Math.random() < 0.5 ? -1 : 1;
     this.lastLane = lane;
     const find = (...ids: string[]) => pool.find((p) => ids.includes(p.card.id));
-    const win = find('giant', 'hog', 'prince', 'barbarians');
+    const win = find('giant', 'hog', 'prince', 'barbarians', 'balloon');
     const support = find('musketeer', 'archers', 'wizard', 'dragon', 'witch');
     const spell = find('fireball', 'arrows');
 
     if (win) {
-      if (win.card.id === 'hog') {
+      if (win.card.id === 'balloon') {
+        this.game.playCard(1, win.index, lane * 4.6, -12.0);
+      } else if (win.card.id === 'hog') {
         this.game.playCard(1, win.index, lane * 5.5, -4.0);
       } else if (win.card.id === 'prince') {
         this.game.playCard(1, win.index, lane * 4.8, -9.0);
