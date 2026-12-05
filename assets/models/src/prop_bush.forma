@@ -1,0 +1,7 @@
+units("m")
+bush_a = sphere(0.420) | move(0.000, 0.000, 0.320) | mat("leaf", color=(0.120, 0.300, 0.140), roughness=0.70, metallic=0.00)
+bush_b = sphere(0.320) | move(-0.320, 0.100, 0.250) | mat("leaf", color=(0.220, 0.480, 0.200), roughness=0.70, metallic=0.00)
+bush_c = sphere(0.300) | move(0.320, -0.060, 0.240) | mat("leaf", color=(0.120, 0.300, 0.140), roughness=0.70, metallic=0.00)
+flower_1 = box(0.070, 0.070, 0.070) | bevel(all, 0.010) | move(-0.120, 0.240, 0.555) | mat("flower", color=(0.880, 0.670, 0.240), roughness=0.80, metallic=0.00)
+flower_2 = box(0.060, 0.060, 0.060) | bevel(all, 0.010) | move(0.200, 0.120, 0.460) | mat("flower", color=(0.860, 0.380, 0.560), roughness=0.80, metallic=0.00)
+flower_3 = box(0.050, 0.050, 0.050) | bevel(all, 0.010) | move(0.020, -0.220, 0.505) | mat("flower", color=(0.920, 0.920, 0.880), roughness=0.80, metallic=0.00)

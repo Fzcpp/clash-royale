@@ -57,3 +57,8 @@
   8. `npm run check` 通过，`site/` 体积正常。
 - `window.__game` 暴露当前 Game 实例，便于控制台快速检查（phase/elixir/units/towers）。
 
+## 进一步文档
+
+- `README.md`：玩法、运行、素材说明
+- `docs/ROADMAP.md`：长期功能与规则清单
+- `docs/ART_ROADMAP.md`：模型 / 渲染 / 动作 / 特效专项清单

@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { instantiate } from './modelLib';
 
 export const ARENA = {
@@ -32,6 +36,10 @@ export class Arena {
   private cloudGroup = new THREE.Group();
   private sunLight: THREE.DirectionalLight;
   private battleView = false;
+  private composer: EffectComposer;
+  private bloomPass: UnrealBloomPass;
+  private usePost = true;
+  private torchLights: THREE.PointLight[] = [];
 
   constructor(canvas: HTMLCanvasElement, effectsGroup: THREE.Group) {
     this.canvas = canvas;
@@ -40,7 +48,7 @@ export class Arena {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -49,12 +57,12 @@ export class Arena {
     this.camera.lookAt(this.cameraTarget);
 
     this.scene.background = new THREE.Color(0x86c7d9);
-    this.scene.fog = new THREE.Fog(0x86c7d9, 52, 110);
+    this.scene.fog = new THREE.Fog(0xd8c8a8, 96, 190);
 
-    const hemi = new THREE.HemisphereLight(0xcdefff, 0x3b552c, 1.15);
+    const hemi = new THREE.HemisphereLight(0xd8eeff, 0x42502c, 1.18);
     this.scene.add(hemi);
-    this.sunLight = new THREE.DirectionalLight(0xffe8bd, 1.65);
-    this.sunLight.position.set(14, 26, 10);
+    this.sunLight = new THREE.DirectionalLight(0xffdfaa, 1.7);
+    this.sunLight.position.set(16, 24, 11);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.left = -24;
@@ -66,6 +74,12 @@ export class Arena {
     this.sunLight.shadow.bias = -0.0006;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.2, 0.35, 1.0);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
 
     this.scene.add(this.effects);
     this.buildEnvironment();
@@ -104,6 +118,26 @@ export class Arena {
   }
 
   private buildEnvironment(): void {
+    // Gradient sky dome. The horizon is warm, the zenith stays cool; bloom
+    // picks up the brightest sliver without washing out the arena.
+    const skyGeo = new THREE.SphereGeometry(92, 20, 12);
+    const skyPos = skyGeo.attributes.position;
+    const skyColors: number[] = [];
+    const zenith = new THREE.Color(0x3e7ea8);
+    const horizon = new THREE.Color(0xf2c98a);
+    const lower = new THREE.Color(0x8fa07a);
+    const tmp = new THREE.Color();
+    for (let i = 0; i < skyPos.count; i += 1) {
+      const y = skyPos.getY(i) / 92;
+      if (y >= 0) tmp.copy(horizon).lerp(zenith, Math.pow(y, 0.62));
+      else tmp.copy(horizon).lerp(lower, Math.min(1, -y * 2));
+      skyColors.push(tmp.r, tmp.g, tmp.b);
+    }
+    skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(skyColors, 3));
+    const sky = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    sky.renderOrder = -10;
+    this.scene.add(sky);
+
     // outside land
     const outside = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 120, 1, 1),
@@ -162,6 +196,25 @@ export class Arena {
       this.scene.add(bridge);
     }
 
+    // Warm torches flanking the river crossings. Bloom picks up their flames.
+    for (const x of [-ARENA.bridgeX - 2.15, ARENA.bridgeX + 2.15]) {
+      for (const z of [-2.65, 2.65]) {
+        const torch = instantiate('prop_torch');
+        torch.position.set(x, -0.05, z);
+        torch.rotation.y = Math.random() * Math.PI * 2;
+        torch.scale.setScalar(0.95);
+        torch.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) mesh.castShadow = true;
+        });
+        this.scene.add(torch);
+        const light = new THREE.PointLight(0xffad62, 2.4, 7.5, 2);
+        light.position.set(x, 1.55, z);
+        this.scene.add(light);
+        this.torchLights.push(light);
+      }
+    }
+
     // perimeter rocks and trees
     const rand = (seed: number) => {
       let s = seed;
@@ -194,6 +247,24 @@ export class Arena {
         rock.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
         this.scene.add(rock);
       }
+    }
+
+    // low bushes and flowers soften the arena edges
+    const bushRand = rand(921);
+    for (let i = 0; i < 18; i += 1) {
+      const side = i % 4;
+      let x = 0;
+      let z = 0;
+      if (side === 0) { x = -ARENA.halfWidth - 0.7 - bushRand() * 2.2; z = -ARENA.halfLength + 2 + bushRand() * (ARENA.halfLength * 2 - 4); }
+      else if (side === 1) { x = ARENA.halfWidth + 0.7 + bushRand() * 2.2; z = -ARENA.halfLength + 2 + bushRand() * (ARENA.halfLength * 2 - 4); }
+      else if (side === 2) { x = -ARENA.halfWidth + 2 + bushRand() * (ARENA.halfWidth * 2 - 4); z = -ARENA.halfLength - 0.7 - bushRand() * 2; }
+      else { x = -ARENA.halfWidth + 2 + bushRand() * (ARENA.halfWidth * 2 - 4); z = ARENA.halfLength + 0.7 + bushRand() * 2; }
+      const bush = instantiate('prop_bush');
+      bush.position.set(x, -0.16, z);
+      bush.scale.setScalar(0.65 + bushRand() * 0.65);
+      bush.rotation.y = bushRand() * Math.PI * 2;
+      bush.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.castShadow = true; });
+      this.scene.add(bush);
     }
 
     // distant low-poly hills / mountains
@@ -233,6 +304,8 @@ export class Arena {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer.setSize(w, h);
     if (this.battleView) this.fitBattleCamera();
   }
 
@@ -309,6 +382,10 @@ export class Arena {
       ripple.position.x += (ripple.userData.speed as number) * dt;
       if (ripple.position.x > 9.5) ripple.position.x = -9.5;
     }
+    for (let i = 0; i < this.torchLights.length; i += 1) {
+      const light = this.torchLights[i];
+      light.intensity = 2.15 + Math.sin(elapsed * 9.5 + i * 1.7) * 0.35 + Math.sin(elapsed * 23 + i) * 0.12;
+    }
     for (const cloud of this.cloudGroup.children) {
       cloud.position.x += (cloud.userData.speed as number) * dt;
       if (cloud.position.x > 38) cloud.position.x = -38;
@@ -335,9 +412,11 @@ export class Arena {
   }
 
   setQuality(quality: 'high' | 'low'): void {
-    this.renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    this.usePost = quality === 'high';
+    this.renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.shadowMap.enabled = quality === 'high';
     this.sunLight.castShadow = quality === 'high';
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.resize();
   }
 
@@ -356,6 +435,8 @@ export class Arena {
   }
 
   render(): void {
-    this.renderer.render(this.scene, this.camera);
+    if (this.usePost) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
   }
 }
+

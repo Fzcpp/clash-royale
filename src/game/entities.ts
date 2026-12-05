@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CardDef, Team } from '../core/cards';
 import type { AudioEngine } from './audio';
 import type { Effects } from './effects';
-import { instantiate } from './modelLib';
+import { getBlobShadowTexture, instantiate } from './modelLib';
 import { UnitRig } from './modelLib';
 import { ARENA } from './arena';
 
@@ -98,6 +98,7 @@ export class Tower {
   private model: THREE.Object3D;
   private barHeight: number;
   private flash = 0;
+  private recoil = 0;
 
   constructor(ctx: BattleContext, team: Team, type: 'princess' | 'king', x: number, z: number) {
     this.ctx = ctx;
@@ -158,6 +159,10 @@ export class Tower {
       this.flash = Math.max(0, this.flash - dt * 5);
       this.model.position.y = Math.sin(this.flash * 40) * 0.035;
     }
+    if (this.recoil > 0) {
+      this.recoil = Math.max(0, this.recoil - dt * 6);
+      this.model.position.z = -Math.sin(this.recoil * Math.PI) * 0.14;
+    }
     if (!this.active) return;
     if (this.activationTimer > 0) {
       this.activationTimer = Math.max(0, this.activationTimer - dt);
@@ -177,6 +182,7 @@ export class Tower {
       const to = new THREE.Vector3(this.target.x, this.target.flying ? 1.2 : 0.55, this.target.z);
       this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, to, 13, this.dmg, 'arrow', this.target));
       this.ctx.audio.play('arrow');
+      this.recoil = 1;
     }
   }
 
@@ -199,6 +205,7 @@ export class Tower {
     this.hp = Math.max(0, this.hp - amount);
     this.bar.set(this.hp, this.maxHp);
     this.flash = 1;
+    if (amount >= 30) this.ctx.effects.floatText(this.x, this.barHeight - 0.15, this.z, String(Math.round(amount)), 0xffe2a6);
     if (this.type === 'king' && this.hp < this.maxHp) this.activate();
     if (this.hp <= 0) this.die();
   }
@@ -211,7 +218,27 @@ export class Tower {
     this.ctx.effects.explosion(this.x, 1.2, this.z, this.type === 'king' ? 3 : 2.2);
     this.ctx.effects.dust(this.x, this.z, 0x8d8a78, 32);
     this.ctx.audio.play('towerdown');
+    this.addRubble();
     this.ctx.onTowerDestroyed(this);
+  }
+
+  private addRubble(): void {
+    const stone = new THREE.MeshStandardMaterial({ color: 0x7e7b70, roughness: 0.95, flatShading: true });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x5a584f, roughness: 1, flatShading: true });
+    const count = this.type === 'king' ? 10 : 7;
+    for (let i = 0; i < count; i += 1) {
+      const w = 0.25 + Math.random() * 0.55;
+      const h = 0.15 + Math.random() * 0.4;
+      const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * (0.7 + Math.random() * 0.6)), i % 3 ? stone : dark);
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * this.radius * 1.7;
+      block.position.set(Math.cos(a) * r, h / 2 + 0.03, Math.sin(a) * r);
+      block.rotation.set(Math.random() * 0.5, Math.random() * Math.PI, Math.random() * 0.5);
+      block.userData.rubble = true;
+      block.castShadow = true;
+      block.receiveShadow = true;
+      this.group.add(block);
+    }
   }
 }
 
@@ -247,10 +274,14 @@ export class Unit {
   private lifetime: number;
   private spawnTimer = 0;
   private shadow: THREE.Mesh;
+  private teamRing: THREE.Mesh;
+  private animTime = Math.random() * 10;
   private dieTimer = 0;
   private hitPulse = 0;
   private trailTimer = 0;
   private stunTimer = 0;
+  private deployTotal = 1;
+  private footTimer = 0;
 
   constructor(ctx: BattleContext, card: CardDef, team: Team, x: number, z: number, opts: { deployTime?: number; summoned?: boolean } = {}) {
     this.ctx = ctx;
@@ -263,12 +294,13 @@ export class Unit {
     this.hp = this.maxHp;
     this.flying = Boolean(card.flying);
     this.isBuilding = card.kind === 'building';
-    this.deployTimer = opts.deployTime ?? card.deployTime ?? 0.8;
+    this.deployTimer = opts.deployTime ?? card.deployTime ?? 1.0;
+    this.deployTotal = Math.max(0.001, this.deployTimer);
     this.lifetime = card.lifetime ?? 0;
     this.x = Math.max(-ARENA.halfWidth + this.radius, Math.min(ARENA.halfWidth - this.radius, x));
     this.z = Math.max(-ARENA.halfLength + this.radius, Math.min(ARENA.halfLength - this.radius, z));
 
-    const scale = card.scale ?? 1;
+    const scale = (card.scale ?? 1) * (card.kind === 'troop' ? 0.97 + Math.random() * 0.06 : 1);
     this.rig = new UnitRig(instantiate(card.model!, team, scale));
     this.group.add(this.rig.root);
     this.group.position.set(this.x, 0, this.z);
@@ -281,12 +313,20 @@ export class Unit {
     ctx.scene.add(this.bar.sprite);
 
     this.shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(this.radius * 1.15, 14),
-      new THREE.MeshBasicMaterial({ color: 0x08110a, transparent: true, opacity: 0.24, depthWrite: false }),
+      new THREE.PlaneGeometry(this.radius * 3.1, this.radius * 3.1),
+      new THREE.MeshBasicMaterial({ map: getBlobShadowTexture(), transparent: true, opacity: 0.9, depthWrite: false, color: 0x08110a }),
     );
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.position.set(this.x, 0.018, this.z);
     ctx.scene.add(this.shadow);
+
+    this.teamRing = new THREE.Mesh(
+      new THREE.RingGeometry(this.radius * 1.02, this.radius * 1.2, 20),
+      new THREE.MeshBasicMaterial({ color: team === 0 ? 0x4aa8ff : 0xff5b5b, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    this.teamRing.rotation.x = -Math.PI / 2;
+    this.teamRing.position.set(this.x, 0.026, this.z);
+    ctx.scene.add(this.teamRing);
 
     if (!opts.summoned && this.deployTimer > 0) {
       ctx.effects.ring(this.x, this.z, 0.2, this.radius * 2.4, team === 0 ? 0x65c6ff : 0xff6b6b, 0.55);
@@ -302,6 +342,7 @@ export class Unit {
   }
 
   update(dt: number): void {
+    this.animTime += dt;
     if (this.dead) {
       this.dieTimer += dt;
       this.rig?.update(dt);
@@ -321,6 +362,12 @@ export class Unit {
     }
     if (this.deployTimer > 0) {
       this.deployTimer -= dt;
+      const k = 1 - Math.max(0, this.deployTimer) / this.deployTotal;
+      const ease = 1 - Math.pow(1 - k, 3);
+      if (this.rig) {
+        this.rig.root.position.y = (this.flying ? -0.8 : -0.35) * (1 - ease);
+        this.rig.root.scale.setScalar(0.82 + 0.18 * ease);
+      }
       this.rig?.setState('idle');
       this.rig?.update(dt);
       return;
@@ -545,6 +592,13 @@ export class Unit {
       }
     }
     this.face(tx, tz, dt);
+    if (this.card.id === 'giant' || this.card.id === 'hog' || this.card.id === 'mini-pekka' || this.card.id === 'prince') {
+      this.footTimer -= dt;
+      if (this.footTimer <= 0) {
+        this.footTimer = 0.22;
+        this.ctx.effects.dust(this.x, this.z, 0xc9b98a, 2);
+      }
+    }
   }
 
   private face(tx: number, tz: number, dt: number): void {
@@ -579,6 +633,7 @@ export class Unit {
       this.applyMeleeDamage(target, damage);
       this.ctx.audio.play('sword');
       this.ctx.effects.burst((target as Unit).x, 0.55, (target as Unit).z, 0xfff0c8, 5, 0.7);
+      this.ctx.effects.slash((target as Unit).x, 0.65, (target as Unit).z, this.team === 0 ? 0x8fd0ff : 0xff8a7a, Math.random() * Math.PI * 2);
     }
     if (this.card.splash && !isRanged) {
       const t = target as Unit;
@@ -607,6 +662,7 @@ export class Unit {
     this.hp = Math.max(0, this.hp - amount);
     this.bar.set(this.hp, this.maxHp);
     this.hitPulse = 1;
+    if (amount >= 50) this.ctx.effects.floatText(this.x, (this.flying ? 1.35 : 0.75) + (this.card.height ?? 1) * 0.35, this.z, String(Math.round(amount)), this.team === 0 ? 0xa8dcff : 0xffc0b4);
     if (this.hp <= 0) this.die(true);
   }
 
@@ -634,15 +690,25 @@ export class Unit {
     this.ctx.scene.remove(this.group);
     this.ctx.scene.remove(this.bar.sprite);
     this.ctx.scene.remove(this.shadow);
+    this.ctx.scene.remove(this.teamRing);
+    this.shadow.geometry.dispose();
+    (this.shadow.material as THREE.Material).dispose();
+    this.teamRing.geometry.dispose();
+    (this.teamRing.material as THREE.Material).dispose();
     this.bar.dispose();
     this.rig?.dispose();
   }
 
   private syncVisual(): void {
-    const hover = this.flying ? 1.15 : 0;
-    this.group.position.set(this.x, hover + (this.rig?.body.position.y ?? 0) * 0, this.z);
+    const hover = this.flying ? 1.15 + Math.sin(this.animTime * 2.2) * 0.07 : 0;
+    this.group.position.set(this.x, hover, this.z);
+    if (this.rig) {
+      this.rig.root.rotation.z = this.hitPulse > 0 ? Math.sin(this.hitPulse * 22) * 0.055 * this.hitPulse : 0;
+    }
     this.bar.setPosition(this.x, hover + (this.card.height ?? this.rig?.height ?? 1) + 0.3, this.z);
     this.shadow.position.set(this.x, 0.018, this.z);
+    this.teamRing.position.set(this.x, 0.026, this.z);
+    this.teamRing.visible = !this.dead;
   }
 
   disposeNow(): void {
@@ -729,9 +795,10 @@ export class Projectile {
     this.mesh.position.addScaledVector(dir, step);
     this.orient(dir);
     this.trail -= dt;
-    if (this.trail <= 0 && (this.style === 'fireball' || this.style === 'magic')) {
-      this.trail = 0.045;
-      this.ctx.effects.spawn(this.mesh.position.x, this.mesh.position.y, this.mesh.position.z, 2, new THREE.Color(this.style === 'fireball' ? 0xffa73a : 0xb060ff), { speed: 0.5, up: 0.5, size: 0.12, life: 0.3, gravity: 0 });
+    if (this.trail <= 0 && this.style !== 'arrow') {
+      this.trail = this.style === 'fireball' || this.style === 'magic' ? 0.045 : 0.07;
+      const color = this.style === 'fireball' ? 0xffa73a : this.style === 'magic' ? 0xb060ff : this.style === 'bullet' ? 0xffe6a0 : 0x9a8a7a;
+      this.ctx.effects.spawn(this.mesh.position.x, this.mesh.position.y, this.mesh.position.z, 1, new THREE.Color(color), { speed: 0.35, up: 0.25, size: this.style === 'cannonball' ? 0.16 : 0.09, life: 0.25, gravity: 0 });
     }
   }
 
@@ -858,6 +925,11 @@ export class SpellCast {
     this.ctx.scene.remove(this.light);
   }
 }
+
+
+
+
+
 
 
 

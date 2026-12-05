@@ -34,8 +34,8 @@ for (const file of required) {
 }
 const glbs = readdirSync(join(site, 'assets/models/generated')).filter((f) => f.endsWith('.glb')).length;
 const icons = readdirSync(join(site, 'assets/models/icons')).filter((f) => f.endsWith('.png')).length;
-if (glbs !== 26) throw new Error(`expected 26 GLBs, staged ${glbs}`);
-if (icons !== 26) throw new Error(`expected 26 card icons, staged ${icons}`);
+if (glbs !== 28) throw new Error(`expected 28 GLBs, staged ${glbs}`);
+if (icons !== 28) throw new Error(`expected 28 icons, staged ${icons}`);
 
 let bytes = 0;
 const walk = (dir) => {
@@ -48,4 +48,6 @@ const walk = (dir) => {
 walk(site);
 console.log(`site staged: ${(bytes / 1024 / 1024).toFixed(2)} MB (${glbs} models, ${icons} icons)`);
 if (bytes > 25 * 1024 * 1024) throw new Error('staged site exceeds 25 MB');
+
+
 

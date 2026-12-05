@@ -25,6 +25,10 @@ export class Effects {
 
   private rings: { mesh: THREE.Mesh; life: number; maxLife: number; from: number; to: number }[] = [];
   private ringPool: THREE.Mesh[] = [];
+  private slashes: { mesh: THREE.Mesh; life: number; maxLife: number; scale: number }[] = [];
+  private slashPool: THREE.Mesh[] = [];
+  private texts: { sprite: THREE.Sprite; life: number; maxLife: number; vy: number }[] = [];
+  private textPool: THREE.Sprite[] = [];
 
   constructor() {
     this.pos = new Float32Array(this.max * 3);
@@ -151,6 +155,64 @@ export class Effects {
     this.rings.push({ mesh, life, maxLife: life, from, to });
   }
 
+  /** Short crescent slash used by melee attacks. */
+  slash(x: number, y: number, z: number, color: number, angle: number, radius = 0.95): void {
+    let mesh = this.slashPool.pop();
+    if (!mesh) {
+      mesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.34, 1, 18, 1, 0, Math.PI * 1.08),
+        new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }),
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.renderOrder = 7;
+      this.group.add(mesh);
+    }
+    const mat = mesh.material as THREE.MeshBasicMaterial;
+    mat.color.setHex(color);
+    mat.opacity = 0.8;
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = angle;
+    mesh.scale.setScalar(radius * 0.7);
+    mesh.visible = true;
+    this.slashes.push({ mesh, life: 0.24, maxLife: 0.24, scale: radius });
+  }
+
+  /** Small floating damage number. */
+  floatText(x: number, y: number, z: number, text: string, color = 0xfff0c0): void {
+    let sprite = this.textPool.pop();
+    if (!sprite) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 48;
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
+      sprite = new THREE.Sprite(material);
+      sprite.renderOrder = 30;
+      sprite.scale.set(2.0, 0.75, 1);
+      sprite.userData.canvas = canvas;
+      this.group.add(sprite);
+    }
+    const canvas = sprite.userData.canvas as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'bold 30px Bahnschrift, "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(6,10,16,0.9)';
+    ctx.strokeText(text, 64, 25);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, 64, 25);
+    const mat = sprite.material as THREE.SpriteMaterial;
+    mat.color.setHex(color);
+    mat.map!.needsUpdate = true;
+    mat.opacity = 1;
+    sprite.position.set(x, y, z);
+    sprite.visible = true;
+    this.texts.push({ sprite, life: 0.7, maxLife: 0.7, vy: 0.9 });
+  }
+
   update(dt: number): void {
     // particles
     let w = 0;
@@ -209,6 +271,34 @@ export class Effects {
         this.rings.splice(i, 1);
       }
     }
+
+    for (let i = this.slashes.length - 1; i >= 0; i -= 1) {
+      const s = this.slashes[i];
+      s.life -= dt;
+      const k = 1 - Math.max(0, s.life / s.maxLife);
+      s.mesh.scale.setScalar(s.scale * (0.65 + 0.45 * k));
+      (s.mesh.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - k * k);
+      if (s.life <= 0) {
+        s.mesh.visible = false;
+        this.slashPool.push(s.mesh);
+        this.slashes.splice(i, 1);
+      }
+    }
+
+    for (let i = this.texts.length - 1; i >= 0; i -= 1) {
+      const t = this.texts[i];
+      t.life -= dt;
+      t.sprite.position.y += t.vy * dt;
+      const k = 1 - Math.max(0, t.life / t.maxLife);
+      (t.sprite.material as THREE.SpriteMaterial).opacity = 1 - k * k;
+      const scale = 1 + k * 0.25;
+      t.sprite.scale.set(2.0 * scale, 0.75 * scale, 1);
+      if (t.life <= 0) {
+        t.sprite.visible = false;
+        this.textPool.push(t.sprite);
+        this.texts.splice(i, 1);
+      }
+    }
   }
 
   clear(): void {
@@ -219,7 +309,18 @@ export class Effects {
       this.ringPool.push(r.mesh);
     }
     this.rings.length = 0;
+    for (const s of this.slashes) {
+      s.mesh.visible = false;
+      this.slashPool.push(s.mesh);
+    }
+    this.slashes.length = 0;
+    for (const t of this.texts) {
+      t.sprite.visible = false;
+      this.textPool.push(t.sprite);
+    }
+    this.texts.length = 0;
     this.geometry.attributes.position.needsUpdate = true;
     this.geometry.attributes.aAlpha.needsUpdate = true;
   }
 }
+

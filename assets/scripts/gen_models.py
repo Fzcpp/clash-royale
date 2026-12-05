@@ -87,11 +87,14 @@ def cyl(name: str, r, h, x=0.0, y=0.0, z0=0.0, material="wood", color=None, axis
     return s
 
 
-def cone(name: str, r0, r1, h, x=0.0, y=0.0, z0=0.0, material="cloth", color=None, segs=8):
+def cone(name: str, r0, r1, h, x=0.0, y=0.0, z0=0.0, material="cloth", color=None, segs=8, emissive=None):
     color = color or C["red"]
     s = f"{name} = cone({r0:.3f}, {r1:.3f}, {h:.3f}, segs={segs})"
     s += f" | move({x:.3f}, {y:.3f}, {z0 + h / 2:.3f})"
-    s += " | " + mat(material, color)
+    if emissive is not None:
+        s += " | " + mat(material, color, emissive=emissive, emissive_strength=2.2)
+    else:
+        s += " | " + mat(material, color)
     return s
 
 
@@ -630,6 +633,18 @@ def tree():
     write("prop_tree", L)
 
 
+def bush():
+    L = [
+        sphere("bush_a", 0.42, 0, 0, 0.32, "leaf", C["green_dark"]),
+        sphere("bush_b", 0.32, -0.32, 0.10, 0.25, "leaf", C["green"]),
+        sphere("bush_c", 0.30, 0.32, -0.06, 0.24, "leaf", C["green_dark"]),
+        box("flower_1", 0.07, 0.07, 0.07, -0.12, 0.24, 0.52, "flower", C["gold"], bevel=0.01),
+        box("flower_2", 0.06, 0.06, 0.06, 0.20, 0.12, 0.43, "flower", C["pink"], bevel=0.01),
+        box("flower_3", 0.05, 0.05, 0.05, 0.02, -0.22, 0.48, "flower", C["white"], bevel=0.01),
+    ]
+    write("prop_bush", L)
+
+
 def rock():
     L = [
         box("rock_a", 1.10, 0.90, 0.66, 0, 0, 0, "stone", C["stone_dark"], bevel=0.14),
@@ -650,6 +665,18 @@ def bridge():
         box("post_r2", 0.24, 0.24, 0.60, 1.31, 2.05, 0.20, "stone", C["stone_light"], bevel=0.02),
     ]
     write("prop_bridge", L)
+
+
+def torch():
+    L = [
+        cyl("base", 0.20, 0.10, 0, 0, 0.0, "metal", C["iron"], segs=8),
+        cyl("pole", 0.055, 1.10, 0, 0, 0.08, "wood", C["wood_dark"], segs=7),
+        cyl("cup", 0.14, 0.20, 0, 0, 1.14, "metal", C["steel_dark"], segs=8),
+        cone("flame", 0.16, 0.01, 0.38, 0, 0, 1.33, "flame", C["orange"], segs=6, emissive=C["orange"]),
+        cone("flame_core", 0.09, 0.01, 0.28, 0, 0, 1.38, "flame", C["gold"], segs=6, emissive=C["gold"]),
+        sphere("ember", 0.045, 0.10, 0.02, 1.55, "flame", C["gold"], emissive=C["gold"]),
+    ]
+    write("prop_torch", L)
 
 
 def fireball():
@@ -693,7 +720,7 @@ def main():
     for fn in [
         knight, archer, skeleton, goblin, barbarian, giant, musketeer, hog,
         dragon, wizard, minion, valkyrie, prince, witch, mini_pekka, bomber, balloon,
-        cannon, princess_tower, king_tower, tree, rock, bridge, fireball, arrows, zap,
+        cannon, princess_tower, king_tower, tree, bush, rock, bridge, torch, fireball, arrows, zap,
     ]:
         fn()
     print(f"wrote {len(list(SRC.glob('*.forma')))} forma files to {SRC}")
@@ -701,6 +728,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
 
 
 

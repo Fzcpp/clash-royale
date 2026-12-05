@@ -237,6 +237,7 @@ export class Game implements BattleContext {
     for (const t of this.towers) {
       this.scene.remove(t.group);
       this.scene.remove(t.bar.sprite);
+      t.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.rubble) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
       t.bar.dispose();
     }
     this.towers = [];
@@ -722,5 +723,6 @@ export class Game implements BattleContext {
     this.enterMenu();
   }
 }
+
 
 

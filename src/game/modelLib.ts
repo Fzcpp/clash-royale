@@ -4,13 +4,58 @@ import { TEAM_COLORS_HEX, type Team } from '../core/cards';
 
 const loader = new GLTFLoader();
 const templates = new Map<string, THREE.Group>();
+const styledMaterials = new Map<string, THREE.Material>();
+
+/** View-space Fresnel rim so team silhouettes read against the arena. */
+function addRimLight(material: THREE.MeshStandardMaterial, color: THREE.ColorRepresentation, strength: number): void {
+  if (material.userData.lowpolyRim) return;
+  material.userData.lowpolyRim = true;
+  const rimColor = new THREE.Color(color);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.rimColor = { value: rimColor };
+    shader.uniforms.rimStrength = { value: strength };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 rimColor;\nuniform float rimStrength;')
+      .replace(
+        '#include <output_fragment>',
+        `float lowpolyRim = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
+        outgoingLight += rimColor * (lowpolyRim * rimStrength);
+        #include <output_fragment>`,
+      );
+  };
+  material.customProgramCacheKey = () => 'clash-lowpoly-rim-v1';
+  material.needsUpdate = true;
+}
+
+function styleMaterials(root: THREE.Object3D, team: Team): void {
+  const color = TEAM_COLORS_HEX[team];
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const source = mesh.material as THREE.Material | THREE.Material[];
+    const apply = (mat: THREE.Material): THREE.Material => {
+      if (!(mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) return mat;
+      const key = `${mat.uuid}:${color}`;
+      let styled = styledMaterials.get(key);
+      if (!styled) {
+        styled = mat.clone();
+        const std = styled as THREE.MeshStandardMaterial;
+        std.flatShading = true;
+        addRimLight(std, color, 0.26);
+        styledMaterials.set(key, styled);
+      }
+      return styled;
+    };
+    mesh.material = Array.isArray(source) ? source.map(apply) : apply(source);
+  });
+}
 
 export const MODEL_KEYS = [
   'unit_skeleton', 'unit_goblin', 'unit_archer', 'unit_knight', 'unit_barbarian',
   'unit_giant', 'unit_musketeer', 'unit_hog', 'unit_dragon', 'unit_wizard',
   'unit_minion', 'unit_valkyrie', 'unit_prince', 'unit_witch', 'unit_minipekka', 'unit_balloon', 'unit_bomber',
   'building_cannon', 'tower_princess', 'tower_king',
-  'prop_tree', 'prop_rock', 'prop_bridge',
+  'prop_tree', 'prop_bush', 'prop_rock', 'prop_bridge', 'prop_torch',
   'spell_fireball', 'spell_arrows',
 ];
 
@@ -39,10 +84,32 @@ export function modelTemplate(key: string): THREE.Group {
   return model;
 }
 
+let blobTexture: THREE.CanvasTexture | null = null;
+
+export function getBlobShadowTexture(): THREE.CanvasTexture {
+  if (blobTexture) return blobTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+  grad.addColorStop(0, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.28)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  blobTexture = new THREE.CanvasTexture(canvas);
+  blobTexture.colorSpace = THREE.SRGBColorSpace;
+  return blobTexture;
+}
+
 export function instantiate(key: string, team?: Team, scale = 1): THREE.Group {
   const root = modelTemplate(key).clone(true);
   root.scale.setScalar(scale);
-  if (team !== undefined) tintTeam(root, TEAM_COLORS_HEX[team]);
+  if (team !== undefined) {
+    tintTeam(root, TEAM_COLORS_HEX[team]);
+    styleMaterials(root, team);
+  }
   return root;
 }
 
@@ -331,4 +398,6 @@ export class UnitRig {
     });
   }
 }
+
+
 
