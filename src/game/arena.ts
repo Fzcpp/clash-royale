@@ -2,16 +2,16 @@ import * as THREE from 'three';
 import { instantiate } from './modelLib';
 
 export const ARENA = {
-  halfWidth: 10,
-  halfLength: 17.5,
-  riverHalf: 1.8,
-  bridgeX: 6.15,
+  halfWidth: 9,
+  halfLength: 16,
+  riverHalf: 1.5,
+  bridgeX: 5,
   bridgeHalf: 1.4,
-  princessX: 6.15,
-  princessZ: 9.0,
-  kingZ: 14.4,
-  deployMinZ: 2.35,
-  deployMaxZ: 16.8,
+  princessX: 5,
+  princessZ: 6,
+  kingZ: 14,
+  deployMinZ: 1.8,
+  deployMaxZ: 15.4,
 } as const;
 
 /** Handles renderer, camera, arena scenery and screen→arena raycasting. */
@@ -175,10 +175,10 @@ export class Arena {
       const side = Math.floor(r() * 4);
       let x = 0;
       let z = 0;
-      if (side === 0) { x = -ARENA.halfWidth - 1 - r() * 3; z = -15 + r() * 30; }
-      else if (side === 1) { x = ARENA.halfWidth + 1 + r() * 3; z = -15 + r() * 30; }
-      else if (side === 2) { x = -9 + r() * 18; z = -ARENA.halfLength - 1.5 - r() * 4; }
-      else { x = -9 + r() * 18; z = ARENA.halfLength + 1.5 + r() * 4; }
+      if (side === 0) { x = -ARENA.halfWidth - 1 - r() * 3; z = -ARENA.halfLength + 1 + r() * (ARENA.halfLength * 2 - 2); }
+      else if (side === 1) { x = ARENA.halfWidth + 1 + r() * 3; z = -ARENA.halfLength + 1 + r() * (ARENA.halfLength * 2 - 2); }
+      else if (side === 2) { x = -ARENA.halfWidth + 1 + r() * (ARENA.halfWidth * 2 - 2); z = -ARENA.halfLength - 1.5 - r() * 4; }
+      else { x = -ARENA.halfWidth + 1 + r() * (ARENA.halfWidth * 2 - 2); z = ARENA.halfLength + 1.5 + r() * 4; }
       if (r() > 0.45) {
         const tree = instantiate('prop_tree');
         tree.position.set(x, -0.15, z);
@@ -246,16 +246,14 @@ export class Arena {
     const pitch = THREE.MathUtils.degToRad(56);
     const dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
     const points: THREE.Vector3[] = [];
-    // The last couple of metres behind each king are empty scenery; keeping the
-    // fit to the playable core makes the battlefield noticeably larger while
-    // still showing every tower.
-    for (const z of [-15.8, 15.8]) {
-      for (const x of [-9.3, 9.3]) points.push(new THREE.Vector3(x, 0, z));
+    // Keep a small visual margin around the playable core.
+    for (const z of [-ARENA.halfLength + 0.4, ARENA.halfLength - 0.4]) {
+      for (const x of [-ARENA.halfWidth + 0.3, ARENA.halfWidth - 0.3]) points.push(new THREE.Vector3(x, 0, z));
     }
     for (const z of [-ARENA.kingZ, ARENA.kingZ]) {
       points.push(new THREE.Vector3(0, 5.4, z));
-      points.push(new THREE.Vector3(-ARENA.princessX, 4.4, z * 0.62));
-      points.push(new THREE.Vector3(ARENA.princessX, 4.4, z * 0.62));
+      points.push(new THREE.Vector3(-ARENA.princessX, 4.4, z));
+      points.push(new THREE.Vector3(ARENA.princessX, 4.4, z));
     }
     const safeX = 0.94;
     const safeTop = 0.82;

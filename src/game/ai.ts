@@ -112,8 +112,14 @@ export class Ai {
     let lane = cluster.x < 0 ? -1 : 1;
     if (Math.abs(cluster.x) < 1.5) lane = this.lastLane;
     this.lastLane = lane;
-    const x = lane * 4.6 + (Math.random() - 0.5) * 1.2;
-    const z = Math.max(-12.5, Math.min(-3.4, cluster.z - 2.2));
+    if (pick.card.kind === 'building') {
+      // Keep defensive buildings away from the Princess Tower footprint.
+      this.game.playCard(1, pick.index, lane * 2.4, -9.0);
+      return;
+    }
+    const nearRiver = cluster.z > -5.0;
+    const x = lane * (nearRiver ? 4.4 : 3.6);
+    const z = nearRiver ? -3.6 : -8.5;
     this.game.playCard(1, pick.index, x, z);
   }
 
@@ -127,16 +133,16 @@ export class Ai {
 
     if (win) {
       if (win.card.id === 'hog') {
-        this.game.playCard(1, win.index, lane * 5.6, -4.2);
+        this.game.playCard(1, win.index, lane * 5.5, -4.0);
       } else if (win.card.id === 'prince') {
-        this.game.playCard(1, win.index, lane * 4.8, -7.5);
+        this.game.playCard(1, win.index, lane * 4.8, -9.0);
       } else {
-        this.game.playCard(1, win.index, lane * 4.6, -13.2);
+        this.game.playCard(1, win.index, lane * 4.6, -13.0);
       }
       return;
     }
     if (support && !emergency) {
-      this.game.playCard(1, support.index, lane * 5.2, -11.5);
+      this.game.playCard(1, support.index, lane * 5.0, -11.2);
       return;
     }
     if (spell && emergency && this.game.elixir[1] >= 8) {
@@ -144,7 +150,7 @@ export class Ai {
       return;
     }
     const cheapest = [...pool].sort((a, b) => a.card.cost - b.card.cost)[0];
-    if (cheapest && this.game.elixir[1] >= 9) this.game.playCard(1, cheapest.index, lane * 5.2, -10.5);
+    if (cheapest && this.game.elixir[1] >= 9) this.game.playCard(1, cheapest.index, lane * 5.0, -10.5);
   }
 
   private chipTower(pool: { card: CardDef; index: number }[]): void {

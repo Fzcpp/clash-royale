@@ -64,35 +64,35 @@ export const CARDS: CardDef[] = [
     id: 'skeletons', name: '骷髅兵', cost: 1, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_skeleton.png', model: 'unit_skeleton',
     count: 3, hp: 32, dmg: 32, hitSpeed: 1.0, range: 0.55, speed: 1.75, radius: 0.16,
-    targets: 'ground', deployTime: 0.8, scale: 0.72, height: 1.0,
+    targets: 'ground', deployTime: 1.0, scale: 0.72, height: 1.0,
     desc: '三个脆弱的骷髅。便宜、跑得快，适合拉扯和围殴。',
   },
   {
     id: 'goblins', name: '哥布林', cost: 2, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_goblin.png', model: 'unit_goblin',
     count: 3, hp: 80, dmg: 50, hitSpeed: 1.1, range: 0.55, speed: 2.0, radius: 0.2,
-    targets: 'ground', deployTime: 0.8, scale: 0.82, height: 1.0,
+    targets: 'ground', deployTime: 1.0, scale: 0.82, height: 1.0,
     desc: '三个快速的近战小哥布林，输出高但很怕范围伤害。',
   },
   {
     id: 'archers', name: '弓箭手', cost: 3, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_archer.png', model: 'unit_archer',
     count: 2, hp: 125, dmg: 40, hitSpeed: 1.2, range: 5.0, speed: 1.0, radius: 0.2,
-    targets: 'all', deployTime: 0.8, scale: 0.9, height: 1.1,
+    targets: 'all', deployTime: 1.0, scale: 0.9, height: 1.1,
     desc: '一对远程射手，可以对空。放在坦克后面持续输出。',
   },
   {
     id: 'knight', name: '骑士', cost: 3, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_knight.png', model: 'unit_knight',
     count: 1, hp: 660, dmg: 75, hitSpeed: 1.1, range: 0.75, speed: 1.0, radius: 0.3,
-    targets: 'ground', deployTime: 0.8, scale: 0.96, height: 1.25,
+    targets: 'ground', deployTime: 1.0, scale: 0.96, height: 1.25,
     desc: '可靠的前排近战。血厚、伤害稳，几乎什么都能打。',
   },
   {
     id: 'barbarians', name: '野蛮人', cost: 5, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_barbarian.png', model: 'unit_barbarian',
     count: 4, hp: 300, dmg: 75, hitSpeed: 1.5, range: 0.6, speed: 1.0, radius: 0.26,
-    targets: 'ground', deployTime: 0.8, scale: 1.0, height: 1.25,
+    targets: 'ground', deployTime: 1.0, scale: 1.0, height: 1.25,
     desc: '四个大汉一起冲。围住坦克能瞬间拆掉，但怕火球和溅射。',
   },
   {
@@ -106,7 +106,7 @@ export const CARDS: CardDef[] = [
     id: 'musketeer', name: '火枪手', cost: 4, kind: 'troop', rarity: 'rare',
     icon: 'assets/models/icons/unit_musketeer.png', model: 'unit_musketeer',
     count: 1, hp: 340, dmg: 100, hitSpeed: 1.1, range: 6.0, speed: 1.0, radius: 0.22,
-    targets: 'all', deployTime: 0.8, scale: 0.9, height: 1.2,
+    targets: 'all', deployTime: 1.0, scale: 0.9, height: 1.2,
     desc: '射程很远的单体枪手，防空和对地都很扎实。',
   },
   {
@@ -120,42 +120,42 @@ export const CARDS: CardDef[] = [
     id: 'dragon', name: '飞龙宝宝', cost: 4, kind: 'troop', rarity: 'epic',
     icon: 'assets/models/icons/unit_dragon.png', model: 'unit_dragon',
     count: 1, hp: 800, dmg: 100, hitSpeed: 1.8, range: 3.0, speed: 1.35, radius: 0.4,
-    targets: 'all', flying: true, splash: 1.4, deployTime: 0.8, scale: 1.0, height: 1.2,
+    targets: 'all', flying: true, splash: 1.4, deployTime: 1.0, scale: 1.0, height: 1.2,
     desc: '飞行单位，喷出范围火球。能越过河流，清理人海很好用。',
   },
   {
     id: 'wizard', name: '法师', cost: 5, kind: 'troop', rarity: 'rare',
     icon: 'assets/models/icons/unit_wizard.png', model: 'unit_wizard',
     count: 1, hp: 340, dmg: 130, hitSpeed: 1.6, range: 5.0, speed: 1.0, radius: 0.24,
-    targets: 'all', splash: 1.6, deployTime: 0.8, scale: 0.95, height: 1.25,
+    targets: 'all', splash: 1.6, deployTime: 1.0, scale: 0.95, height: 1.25,
     desc: '范围火球法师。一发能清掉成群小兵，但自己很脆。',
   },
   {
     id: 'skeleton-army', name: '骷髅军团', cost: 3, kind: 'troop', rarity: 'epic',
     icon: 'assets/models/icons/unit_skeleton.png', model: 'unit_skeleton',
-    count: 12, hp: 32, dmg: 32, hitSpeed: 1.0, range: 0.5, speed: 1.8, radius: 0.15,
-    targets: 'ground', deployTime: 0.9, scale: 0.7, height: 1.0,
-    desc: '十二只骷髅一拥而上。围杀巨人、野猪的利器，怕范围法术。',
+    count: 15, hp: 32, dmg: 32, hitSpeed: 1.0, range: 0.5, speed: 1.8, radius: 0.15,
+    targets: 'ground', deployTime: 1.0, scale: 0.7, height: 1.0,
+    desc: '十五只骷髅一拥而上。围杀巨人、野猪的利器，怕范围法术。',
   },
   {
     id: 'cannon', name: '加农炮', cost: 3, kind: 'building', rarity: 'common',
     icon: 'assets/models/icons/building_cannon.png', model: 'building_cannon',
     count: 1, hp: 450, dmg: 127, hitSpeed: 0.9, range: 5.5, radius: 0.55,
-    targets: 'ground', lifetime: 30, deployTime: 0.8, scale: 1.0, height: 1.1,
+    targets: 'ground', lifetime: 30, deployTime: 1.0, scale: 1.0, height: 1.1,
     desc: '只打地面建筑的防守炮台，持续 30 秒。用来拉扯野猪和巨人。',
   },
   {
     id: 'minions', name: '亡灵', cost: 3, kind: 'troop', rarity: 'common',
     icon: 'assets/models/icons/unit_minion.png', model: 'unit_minion',
-    count: 3, hp: 90, dmg: 40, hitSpeed: 1.0, range: 1.8, speed: 1.6, radius: 0.2,
-    targets: 'all', flying: true, deployTime: 0.8, scale: 0.9, height: 1.1,
+    count: 3, hp: 90, dmg: 40, hitSpeed: 1.0, range: 2.0, speed: 1.6, radius: 0.2,
+    targets: 'all', flying: true, deployTime: 1.0, scale: 0.9, height: 1.1,
     desc: '三只飞行小恶魔，速度快、能对空。怕箭雨和法师。',
   },
   {
     id: 'valkyrie', name: '女武神', cost: 4, kind: 'troop', rarity: 'rare',
     icon: 'assets/models/icons/unit_valkyrie.png', model: 'unit_valkyrie',
     count: 1, hp: 880, dmg: 120, hitSpeed: 1.5, range: 0.8, speed: 1.0, radius: 0.3,
-    targets: 'ground', splash: 1.3, deployTime: 0.8, scale: 0.96, height: 1.25,
+    targets: 'ground', splash: 1.3, deployTime: 1.0, scale: 0.96, height: 1.25,
     desc: '旋转斧头的范围近战。人海和骷髅军团的天敌。',
   },
   {
@@ -169,20 +169,20 @@ export const CARDS: CardDef[] = [
     id: 'witch', name: '女巫', cost: 5, kind: 'troop', rarity: 'epic',
     icon: 'assets/models/icons/unit_witch.png', model: 'unit_witch',
     count: 1, hp: 500, dmg: 49, hitSpeed: 0.7, range: 5.0, speed: 1.0, radius: 0.24,
-    targets: 'all', splash: 1.0, deployTime: 0.8, scale: 0.95, height: 1.25,
+    targets: 'all', splash: 1.0, deployTime: 1.0, scale: 0.95, height: 1.25,
     spawner: { cardId: 'skeletons', interval: 7.5, max: 6 },
     desc: '持续召唤骷髅的女巫，攻击频率高。站桩越久越难处理。',
   },
   {
     id: 'fireball', name: '火球', cost: 4, kind: 'spell', rarity: 'rare',
     icon: 'assets/models/icons/spell_fireball.png',
-    spell: { radius: 2.6, damage: 325, delay: 0.55, towerMultiplier: 0.35, style: 'fireball' },
+    spell: { radius: 2.5, damage: 325, delay: 0.55, towerMultiplier: 0.30, style: 'fireball' },
     desc: '范围内高额伤害，对皇家塔只有 35%。也能用来斩杀残血塔。',
   },
   {
     id: 'arrows', name: '箭雨', cost: 3, kind: 'spell', rarity: 'common',
     icon: 'assets/models/icons/spell_arrows.png',
-    spell: { radius: 4.2, damage: 115, delay: 0.7, towerMultiplier: 0.35, style: 'arrows' },
+    spell: { radius: 4.0, damage: 115, delay: 0.7, towerMultiplier: 0.30, style: 'arrows' },
     desc: '大面积箭雨，清理骷髅、哥布林和亡灵军团最划算。',
   },
 ];
@@ -227,6 +227,7 @@ export function cardById(id: string): CardDef {
   if (!card) throw new Error(`unknown card ${id}`);
   return card;
 }
+
 
 
 

@@ -101,9 +101,11 @@ export class Game implements BattleContext {
   private ghostBodyMat: THREE.MeshBasicMaterial | null = null;
   private ghostMats: THREE.Material[] = [];
   private overlay: THREE.Mesh;
+  private pocketOverlays: THREE.Mesh[] = [];
   private lastRate = 1;
   private resultSent = false;
   paused = false;
+  private tiebreaking = false;
 
   constructor(canvas: HTMLCanvasElement, audio: AudioEngine) {
     this.canvas = canvas;
@@ -131,7 +133,7 @@ export class Game implements BattleContext {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(5, 4);
     this.overlay = new THREE.Mesh(
-      new THREE.PlaneGeometry(ARENA.halfWidth * 2 - 0.8, 14.1),
+      new THREE.PlaneGeometry(ARENA.halfWidth * 2 - 0.8, ARENA.deployMaxZ - ARENA.deployMinZ),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.42, depthWrite: false, depthTest: false, color: 0x7fe7ff, blending: THREE.AdditiveBlending, toneMapped: false }),
     );
     this.overlay.rotation.x = -Math.PI / 2;
@@ -139,6 +141,20 @@ export class Game implements BattleContext {
     this.overlay.renderOrder = 3;
     this.overlay.visible = false;
     this.scene.add(this.overlay);
+
+    // "Pocket" deploy zones appear on the enemy side after a Princess Tower falls.
+    for (const side of [-1, 1] as const) {
+      const pocket = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.2, 7.2),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.32, depthWrite: false, depthTest: false, color: 0xffc85a, blending: THREE.AdditiveBlending, toneMapped: false }),
+      );
+      pocket.rotation.x = -Math.PI / 2;
+      pocket.position.set(side * 5, 0.19, -5.6);
+      pocket.renderOrder = 3;
+      pocket.visible = false;
+      this.scene.add(pocket);
+      this.pocketOverlays.push(pocket);
+    }
 
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointermove', (e) => this.onPointerMove(e));
@@ -196,6 +212,7 @@ export class Game implements BattleContext {
     this.resultSent = false;
     this.lastResult = null;
     this.paused = false;
+    this.tiebreaking = false;
     this.createTowers();
     this.ai = new Ai(this, options.difficulty);
     this.phase = 'countdown';
@@ -232,6 +249,7 @@ export class Game implements BattleContext {
     this.selected = -1;
     this.removeGhost();
     this.overlay.visible = false;
+    for (const p of this.pocketOverlays) p.visible = false;
     if (hadSelection) this.emit({ type: 'selection', index: -1 });
   }
 
@@ -281,7 +299,7 @@ export class Game implements BattleContext {
     }
     this.selected = index;
     this.buildGhost(cardById(this.hand[0][index]));
-    this.overlay.visible = cardById(this.hand[0][index]).kind !== 'spell';
+    this.updateOverlay(cardById(this.hand[0][index]));
     this.audio.play('select');
     this.emit({ type: 'selection', index });
     this.updateGhost();
@@ -292,7 +310,21 @@ export class Game implements BattleContext {
     this.selected = -1;
     this.removeGhost();
     this.overlay.visible = false;
+    for (const p of this.pocketOverlays) p.visible = false;
     this.emit({ type: 'selection', index: -1 });
+  }
+
+  private updateOverlay(card?: CardDef): void {
+    const current = card ?? (this.selected >= 0 ? cardById(this.hand[0][this.selected]) : null);
+    const show = Boolean(current && current.kind !== 'spell');
+    this.overlay.visible = show;
+    for (let i = 0; i < this.pocketOverlays.length; i += 1) {
+      const side = i === 0 ? -1 : 1;
+      const towerX = side * ARENA.princessX;
+      const fallen = this.towers.some((t) => t.team !== 0 && t.type === 'princess' && t.dead && Math.sign(t.x) === side);
+      this.pocketOverlays[i].visible = show && fallen;
+      this.pocketOverlays[i].position.x = towerX;
+    }
   }
 
   private buildGhost(card: CardDef): void {
@@ -370,6 +402,7 @@ export class Game implements BattleContext {
   }
 
   private updateGhost(): void {
+    this.updateOverlay();
     if (this.selected < 0 || !this.pointer) {
       if (this.ghost) this.ghost.visible = false;
       if (this.ghostRing) this.ghostRing.visible = false;
@@ -429,12 +462,27 @@ export class Game implements BattleContext {
     if (x < -ARENA.halfWidth + margin || x > ARENA.halfWidth - margin) return false;
     if (z < -ARENA.halfLength + margin || z > ARENA.halfLength - margin) return false;
     if (card.kind === 'spell') return true;
+
     const min = team === 0 ? ARENA.deployMinZ : -ARENA.deployMaxZ;
     const max = team === 0 ? ARENA.deployMaxZ : -ARENA.deployMinZ;
-    if (z < min || z > max) return false;
-    // Cannot drop a troop inside one of your own towers.
+    let allowed = z >= min && z <= max;
+
+    if (!allowed) {
+      // Pocket: after a Princess Tower falls, troops may be placed in a small
+      // rectangle on that lane of the enemy side.
+      const side = Math.sign(x);
+      if (side !== 0) {
+        const fallen = this.towers.some((t) => t.team !== team && t.type === 'princess' && t.dead && Math.sign(t.x) === side);
+        const laneX = side * ARENA.princessX;
+        const pocketZ = team === 0 ? z >= -9.2 && z <= -2.0 : z >= 2.0 && z <= 9.2;
+        allowed = fallen && Math.abs(x - laneX) <= 3.6 && pocketZ;
+      }
+    }
+    if (!allowed) return false;
+
+    // Troops and buildings cannot be dropped inside any standing tower.
     for (const tower of this.towers) {
-      if (tower.team !== team || tower.dead) continue;
+      if (tower.dead) continue;
       if (Math.hypot(x - tower.x, z - tower.z) < tower.radius + (card.radius ?? 0.3) + 0.15) return false;
     }
     return true;
@@ -529,7 +577,9 @@ export class Game implements BattleContext {
       if (t.team === tower.team && t.type === 'king' && !t.dead) t.activate();
     }
     this.arena.shake(0.45);
-    if (this.phase === 'overtime') this.endMatch(attacker, '加时赛破塔');
+    if (this.phase === 'overtime') {
+      this.endMatch(attacker, this.tiebreaking ? '决胜时刻 · 最弱的皇家塔先倒下' : '加时赛破塔');
+    }
   }
 
   // ------------------------------------------------------------------ loop
@@ -623,14 +673,27 @@ export class Game implements BattleContext {
   }
 
   private finishOvertime(): void {
-    const score = (team: Team) => {
-      const list = this.towers.filter((t) => t.team === team);
-      return list.reduce((sum, t) => sum + (t.dead ? 0 : t.hp / t.maxHp), 0);
+    const weakest = (team: Team) => {
+      const list = this.towers.filter((t) => t.team === team && !t.dead);
+      return list.reduce((min, t) => Math.min(min, t.hp), Infinity);
     };
-    const a = score(0);
-    const b = score(1);
-    if (Math.abs(a - b) < 0.001) this.endMatch(null, '加时赛结束 · 双方势均力敌');
-    else this.endMatch(a > b ? 0 : 1, '加时赛结束 · 剩余塔血量更高');
+    const a = weakest(0);
+    const b = weakest(1);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) < 0.001) {
+      this.endMatch(null, '决胜时刻 · 双方最弱塔血量相同');
+      return;
+    }
+    const loser: Team = a < b ? 0 : 1;
+    const weakestTower = this.towers
+      .filter((t) => t.team === loser && !t.dead)
+      .sort((x, y) => x.hp - y.hp)[0];
+    if (!weakestTower) {
+      this.endMatch(loser === 0 ? 1 : 0, '决胜时刻 · 最弱的皇家塔先倒下');
+      return;
+    }
+    this.tiebreaking = true;
+    // Official tiebreaker: the weakest tower is the one that falls.
+    weakestTower.takeDamage(weakestTower.hp);
   }
 
   private endMatch(winner: Team | null, reason: string): void {

@@ -93,6 +93,7 @@ export class Tower {
   readonly bar: HealthBar;
   private ctx: BattleContext;
   private attackTimer = 0;
+  private activationTimer = 0;
   private target: Unit | null = null;
   private model: THREE.Object3D;
   private barHeight: number;
@@ -135,13 +136,14 @@ export class Tower {
     this.group.add(ring);
   }
 
-  get dmg(): number { return this.type === 'king' ? 60 : 50; }
+  get dmg(): number { return 50; }
   get hitSpeed(): number { return this.type === 'king' ? 1.0 : 0.8; }
   get range(): number { return this.type === 'king' ? 7.0 : 7.5; }
 
   activate(): void {
     if (this.active) return;
     this.active = true;
+    this.activationTimer = 4.0;
     this.ctx.effects.ring(this.x, this.z, 1, this.radius + 1.2, 0xffd35a, 0.6);
     this.ctx.audio.play('crown');
   }
@@ -157,6 +159,10 @@ export class Tower {
       this.model.position.y = Math.sin(this.flash * 40) * 0.035;
     }
     if (!this.active) return;
+    if (this.activationTimer > 0) {
+      this.activationTimer = Math.max(0, this.activationTimer - dt);
+      return;
+    }
     this.attackTimer = Math.max(0, this.attackTimer - dt);
     if (!this.target || this.target.dead) this.target = this.acquire();
     if (!this.target) return;
@@ -323,8 +329,8 @@ export class Unit {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.card.spawner) {
         this.spawnTimer = this.card.spawner.interval;
-        for (let i = 0; i < 2; i += 1) {
-          const summon = this.ctx.spawnSummon(this.card.spawner.cardId, this.team, this.x + (i ? 0.45 : -0.45), this.z + (Math.random() - 0.5) * 0.5);
+        for (let i = 0; i < 3; i += 1) {
+          const summon = this.ctx.spawnSummon(this.card.spawner.cardId, this.team, this.x + (i - 1) * 0.45, this.z + (Math.random() - 0.5) * 0.5);
           if (summon) summon.bar.sprite.visible = true;
         }
         this.ctx.effects.ring(this.x, this.z, 0.2, 0.9, 0xb05cff, 0.4);
