@@ -195,7 +195,7 @@ export class Tower {
     if (this.attackTimer <= 0) {
       this.attackTimer = this.hitSpeed;
       const from = new THREE.Vector3(this.x, this.barHeight - 0.7, this.z);
-      const to = new THREE.Vector3(this.target.x, this.target.flying ? 1.2 : 0.55, this.target.z);
+      const to = new THREE.Vector3(this.target.x, this.target.flying ? 1.7 : 0.8, this.target.z);
       this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, to, 13, this.dmg, 'arrow', this.target));
       this.ctx.audio.play('arrow');
       this.recoil = 1;
@@ -259,6 +259,13 @@ export class Tower {
 }
 
 // --------------------------------------------------------------------- unit
+/**
+ * Troop models were tuned for the old close camera. The battle camera now
+ * frames the whole 18x32 arena, so make every troop 45% larger while keeping
+ * collision radii, ranges and tower footprints at their official values.
+ */
+export const UNIT_VISUAL_SCALE = 1.45;
+
 type UnitState = 'idle' | 'walk' | 'attack' | 'die';
 
 export class Unit {
@@ -298,6 +305,7 @@ export class Unit {
   private stunTimer = 0;
   private deployTotal = 1;
   private footTimer = 0;
+  private visualScale = 1;
 
   constructor(ctx: BattleContext, card: CardDef, team: Team, x: number, z: number, opts: { deployTime?: number; summoned?: boolean } = {}) {
     this.ctx = ctx;
@@ -316,20 +324,22 @@ export class Unit {
     this.x = Math.max(-ARENA.halfWidth + this.radius, Math.min(ARENA.halfWidth - this.radius, x));
     this.z = Math.max(-ARENA.halfLength + this.radius, Math.min(ARENA.halfLength - this.radius, z));
 
-    const scale = (card.scale ?? 1) * (card.kind === 'troop' ? 0.97 + Math.random() * 0.06 : 1);
+    this.visualScale = card.kind === 'troop' ? UNIT_VISUAL_SCALE : 1;
+    const scale = (card.scale ?? 1) * (card.kind === 'troop' ? 0.97 + Math.random() * 0.06 : 1) * this.visualScale;
     this.rig = new UnitRig(instantiate(card.model!, team, scale), attackStyleFor(card.id));
     this.group.add(this.rig.root);
     this.group.position.set(this.x, 0, this.z);
     ctx.scene.add(this.group);
 
-    const barWidth = card.kind === 'building' ? 0.9 : Math.max(0.55, Math.min(1.15, 0.72 * scale + 0.25));
+    const barWidth = card.kind === 'building' ? 0.9 : Math.max(0.55, Math.min(1.28, 0.72 * scale + 0.25));
     this.bar = new HealthBar(barWidth, 0.11, team === 0 ? '#54c9ff' : '#ff6b6b');
-    const h = card.height ?? this.rig.height;
+    const h = card.height !== undefined ? card.height * this.visualScale : this.rig.height;
     this.bar.setPosition(this.x, (this.flying ? 1.15 : 0) + h + 0.3, this.z);
     ctx.scene.add(this.bar.sprite);
 
+    const visualRadius = this.radius * this.visualScale;
     this.shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(this.radius * 3.1, this.radius * 3.1),
+      new THREE.PlaneGeometry(visualRadius * 3.1, visualRadius * 3.1),
       new THREE.MeshBasicMaterial({ map: getBlobShadowTexture(), transparent: true, opacity: 0.9, depthWrite: false, color: 0x08110a }),
     );
     this.shadow.rotation.x = -Math.PI / 2;
@@ -337,7 +347,7 @@ export class Unit {
     ctx.scene.add(this.shadow);
 
     this.teamRing = new THREE.Mesh(
-      new THREE.RingGeometry(this.radius * 1.02, this.radius * 1.2, 20),
+      new THREE.RingGeometry(visualRadius * 1.02, visualRadius * 1.2, 20),
       new THREE.MeshBasicMaterial({ color: team === 0 ? 0x4aa8ff : 0xff5b5b, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
     );
     this.teamRing.rotation.x = -Math.PI / 2;
@@ -635,21 +645,21 @@ export class Unit {
       this.moved = 0;
       this.ctx.effects.ring(this.x, this.z, 0.3, 1.7, 0xffd35a, 0.4);
     }
-    const targetY = (target as Unit).flying ? 1.15 : 0.6;
+    const targetY = target instanceof Unit ? (target.flying ? 1.7 : 0.85) : 1.05;
     if (isRanged) {
       const style: ProjectileStyle =
         this.card.id === 'musketeer' ? 'bullet' :
         this.card.id === 'bomber' ? 'cannonball' :
         this.card.id === 'dragon' || this.card.id === 'wizard' ? 'fireball' :
         this.card.id === 'witch' ? 'magic' : 'arrow';
-      const from = new THREE.Vector3(this.x, this.flying ? 1.15 : this.card.height ? this.card.height * 0.55 : 0.7, this.z);
+      const from = new THREE.Vector3(this.x, this.flying ? 1.15 : this.card.height ? this.card.height * this.visualScale * 0.55 : 0.7, this.z);
       this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, new THREE.Vector3((target as Unit).x, targetY, (target as Unit).z), style === 'arrow' ? 14 : 12, damage, style, target, this.card.splash, 1, this.card.targets === 'all'));
       this.ctx.audio.play(style === 'bullet' ? 'gun' : style === 'fireball' ? 'fireball' : style === 'cannonball' ? 'cannon' : 'arrow');
     } else {
       this.applyMeleeDamage(target, damage);
       this.ctx.audio.play('sword');
-      this.ctx.effects.burst((target as Unit).x, 0.55, (target as Unit).z, 0xfff0c8, 5, 0.7);
-      this.ctx.effects.slash((target as Unit).x, 0.65, (target as Unit).z, this.team === 0 ? 0x8fd0ff : 0xff8a7a, Math.random() * Math.PI * 2);
+      this.ctx.effects.burst((target as Unit).x, 0.8, (target as Unit).z, 0xfff0c8, 5, 0.7);
+      this.ctx.effects.slash((target as Unit).x, 0.95, (target as Unit).z, this.team === 0 ? 0x8fd0ff : 0xff8a7a, Math.random() * Math.PI * 2);
     }
     if (this.card.splash && !isRanged) {
       const t = target as Unit;
@@ -678,7 +688,7 @@ export class Unit {
     this.hp = Math.max(0, this.hp - amount);
     this.bar.set(this.hp, this.maxHp);
     this.hitPulse = 1;
-    if (amount >= 50) this.ctx.effects.floatText(this.x, (this.flying ? 1.35 : 0.75) + (this.card.height ?? 1) * 0.35, this.z, String(Math.round(amount)), this.team === 0 ? 0xa8dcff : 0xffc0b4);
+    if (amount >= 50) this.ctx.effects.floatText(this.x, (this.flying ? 1.35 : 0.75) + (this.card.height ?? 1) * this.visualScale * 0.35, this.z, String(Math.round(amount)), this.team === 0 ? 0xa8dcff : 0xffc0b4);
     if (this.hp <= 0) this.die(true);
   }
 
@@ -727,7 +737,8 @@ export class Unit {
     if (this.rig) {
       this.rig.root.rotation.z = this.hitPulse > 0 ? Math.sin(this.hitPulse * 22) * 0.055 * this.hitPulse : 0;
     }
-    this.bar.setPosition(this.x, hover + lift + (this.card.height ?? this.rig?.height ?? 1) + 0.3, this.z);
+    const barHeight = this.card.height !== undefined ? this.card.height * this.visualScale : this.rig?.height ?? 1;
+    this.bar.setPosition(this.x, hover + lift + barHeight + 0.3, this.z);
     this.shadow.position.set(this.x, 0.018 + lift, this.z);
     this.teamRing.position.set(this.x, 0.026 + lift, this.z);
     this.teamRing.visible = !this.dead;

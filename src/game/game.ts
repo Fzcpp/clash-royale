@@ -3,7 +3,7 @@ import { ARENA, Arena } from './arena';
 import { Ai, DIFFICULTY_LABEL, type Difficulty } from './ai';
 import type { AudioEngine } from './audio';
 import { Effects } from './effects';
-import { Projectile, SpellCast, Tower, Unit, type BattleContext } from './entities';
+import { Projectile, SpellCast, Tower, Unit, UNIT_VISUAL_SCALE, type BattleContext } from './entities';
 import { instantiate } from './modelLib';
 import { cardById, type CardDef, type Team } from '../core/cards';
 
@@ -341,7 +341,8 @@ export class Game implements BattleContext {
       return;
     }
     if (!card.model) return;
-    const group = instantiate(card.model, 0, card.scale ?? 1);
+    const ghostScale = (card.scale ?? 1) * (card.kind === 'troop' ? UNIT_VISUAL_SCALE : 1);
+    const group = instantiate(card.model, 0, ghostScale);
     const ghostMat = new THREE.MeshBasicMaterial({
       color: 0x74e7ff, transparent: true, opacity: 0.42,
       depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false,
