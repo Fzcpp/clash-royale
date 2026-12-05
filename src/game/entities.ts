@@ -333,7 +333,7 @@ export class Unit {
 
     const barWidth = card.kind === 'building' ? 0.9 : Math.max(0.55, Math.min(1.28, 0.72 * scale + 0.25));
     this.bar = new HealthBar(barWidth, 0.11, team === 0 ? '#54c9ff' : '#ff6b6b');
-    const h = card.height !== undefined ? card.height * this.visualScale : this.rig.height;
+    const h = this.rig.height;
     this.bar.setPosition(this.x, (this.flying ? 1.15 : 0) + h + 0.3, this.z);
     ctx.scene.add(this.bar.sprite);
 
@@ -652,7 +652,7 @@ export class Unit {
         this.card.id === 'bomber' ? 'cannonball' :
         this.card.id === 'dragon' || this.card.id === 'wizard' ? 'fireball' :
         this.card.id === 'witch' ? 'magic' : 'arrow';
-      const from = new THREE.Vector3(this.x, this.flying ? 1.15 : this.card.height ? this.card.height * this.visualScale * 0.55 : 0.7, this.z);
+      const from = new THREE.Vector3(this.x, this.flying ? 1.15 : (this.rig?.height ?? 1.4) * 0.55, this.z);
       this.ctx.projectiles.push(new Projectile(this.ctx, this.team, from, new THREE.Vector3((target as Unit).x, targetY, (target as Unit).z), style === 'arrow' ? 14 : 12, damage, style, target, this.card.splash, 1, this.card.targets === 'all'));
       this.ctx.audio.play(style === 'bullet' ? 'gun' : style === 'fireball' ? 'fireball' : style === 'cannonball' ? 'cannon' : 'arrow');
     } else {
@@ -688,7 +688,7 @@ export class Unit {
     this.hp = Math.max(0, this.hp - amount);
     this.bar.set(this.hp, this.maxHp);
     this.hitPulse = 1;
-    if (amount >= 50) this.ctx.effects.floatText(this.x, (this.flying ? 1.35 : 0.75) + (this.card.height ?? 1) * this.visualScale * 0.35, this.z, String(Math.round(amount)), this.team === 0 ? 0xa8dcff : 0xffc0b4);
+    if (amount >= 50) this.ctx.effects.floatText(this.x, (this.flying ? 1.35 : 0.75) + (this.rig?.height ?? 1) * 0.35, this.z, String(Math.round(amount)), this.team === 0 ? 0xa8dcff : 0xffc0b4);
     if (this.hp <= 0) this.die(true);
   }
 
@@ -737,7 +737,7 @@ export class Unit {
     if (this.rig) {
       this.rig.root.rotation.z = this.hitPulse > 0 ? Math.sin(this.hitPulse * 22) * 0.055 * this.hitPulse : 0;
     }
-    const barHeight = this.card.height !== undefined ? this.card.height * this.visualScale : this.rig?.height ?? 1;
+    const barHeight = this.rig?.height ?? 1;
     this.bar.setPosition(this.x, hover + lift + barHeight + 0.3, this.z);
     this.shadow.position.set(this.x, 0.018 + lift, this.z);
     this.teamRing.position.set(this.x, 0.026 + lift, this.z);
