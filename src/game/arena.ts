@@ -31,6 +31,7 @@ export class Arena {
   private shakeTime = 0;
   private cloudGroup = new THREE.Group();
   private sunLight: THREE.DirectionalLight;
+  private battleView = false;
 
   constructor(canvas: HTMLCanvasElement, effectsGroup: THREE.Group) {
     this.canvas = canvas;
@@ -232,11 +233,55 @@ export class Arena {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    if (this.battleView) this.fitBattleCamera();
+  }
+
+  /**
+   * Fit the whole arena (both king towers included) between the top HUD and
+   * the hand bar. The camera distance is derived from the current aspect so
+   * portrait / narrow iframe windows still show the complete battlefield.
+   */
+  private fitBattleCamera(): void {
+    const target = new THREE.Vector3(0, 0.55, 0.4);
+    const pitch = THREE.MathUtils.degToRad(56);
+    const dir = new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch));
+    const points: THREE.Vector3[] = [];
+    // The last couple of metres behind each king are empty scenery; keeping the
+    // fit to the playable core makes the battlefield noticeably larger while
+    // still showing every tower.
+    for (const z of [-15.8, 15.8]) {
+      for (const x of [-9.3, 9.3]) points.push(new THREE.Vector3(x, 0, z));
+    }
+    for (const z of [-ARENA.kingZ, ARENA.kingZ]) {
+      points.push(new THREE.Vector3(0, 5.4, z));
+      points.push(new THREE.Vector3(-ARENA.princessX, 4.4, z * 0.62));
+      points.push(new THREE.Vector3(ARENA.princessX, 4.4, z * 0.62));
+    }
+    const safeX = 0.94;
+    const safeTop = 0.82;
+    const safeBottom = 0.72;
+    let dist = 50;
+    const cam = this.camera.clone();
+    for (let i = 0; i < 10; i += 1) {
+      cam.position.copy(target).addScaledVector(dir, dist);
+      cam.lookAt(target);
+      cam.updateMatrixWorld(true);
+      let ratio = 1;
+      for (const p of points) {
+        const ndc = p.clone().project(cam);
+        ratio = Math.max(ratio, Math.abs(ndc.x) / safeX);
+        ratio = Math.max(ratio, ndc.y > 0 ? ndc.y / safeTop : -ndc.y / safeBottom);
+      }
+      if (Math.abs(ratio - 1) < 0.008) break;
+      dist *= ratio * 1.01;
+    }
+    this.cameraPos.copy(target).addScaledVector(dir, dist);
+    this.cameraTarget.copy(target);
   }
 
   setBattleCamera(instant = false): void {
-    this.cameraPos.set(0, 31.5, 28);
-    this.cameraTarget.set(0, 0.4, -2.2);
+    this.battleView = true;
+    this.fitBattleCamera();
     if (instant) {
       this.camera.position.copy(this.cameraPos);
       this.camera.lookAt(this.cameraTarget);
@@ -244,6 +289,7 @@ export class Arena {
   }
 
   menuCamera(t: number): void {
+    this.battleView = false;
     const a = t * 0.12;
     this.cameraPos.set(Math.sin(a) * 18, 26.5, 25 + Math.cos(a) * 3);
     this.cameraTarget.set(0, 0.8, -2.0);
