@@ -340,10 +340,10 @@ export class Game implements BattleContext {
     beam.position.y = 1.2;
     beam.renderOrder = 5;
     beam.userData.ghostOwn = true;
-    this.ghostMats.push(beam.material as THREE.Material, ring.material as THREE.Material);
+    this.ghostMats.push(beam.material as THREE.Material);
     this.ghostRing = ring;
+    this.scene.add(ring);
     this.ghost = new THREE.Group();
-    this.ghost.add(ring);
     this.ghost.add(beam);
     this.ghost.add(group);
     this.scene.add(this.ghost);
@@ -357,17 +357,16 @@ export class Game implements BattleContext {
         if (mesh.isMesh && mesh.userData.ghostOwn) mesh.geometry?.dispose();
       });
       this.ghost = null;
-      this.ghostRing = null;
       this.ghostBodyMat = null;
     }
-    for (const mat of this.ghostMats) mat.dispose();
-    this.ghostMats = [];
     if (this.ghostRing) {
       this.scene.remove(this.ghostRing);
       this.ghostRing.geometry.dispose();
       (this.ghostRing.material as THREE.Material).dispose();
       this.ghostRing = null;
     }
+    for (const mat of this.ghostMats) mat.dispose();
+    this.ghostMats = [];
   }
 
   private updateGhost(): void {
