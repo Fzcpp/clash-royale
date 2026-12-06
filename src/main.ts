@@ -1,5 +1,5 @@
 import {
-  CARDS, CARD_MAP, DEFAULT_DECK, DECK_PRESETS, ENEMY_DECKS, RARITY_LABEL,
+  CARDS, CARD_MAP, DEFAULT_DECK, DECK_PRESETS, ENEMY_DECKS, RARITY_COLOR, RARITY_LABEL,
   averageCost, cardById, type CardDef,
 } from './core/cards';
 import { AudioEngine } from './game/audio';
@@ -93,6 +93,13 @@ const loadingNote = $('.loading-note');
 const mainMenu = $('#main-menu');
 const deckSlots = $('#deck-slots');
 const cardCollection = $('#card-collection');
+const cardFilters = $('#card-filters');
+const cardDetail = $('#card-detail');
+const cardDetailSlot = $('#card-detail-slot');
+const cardInfoModal = $('#card-info-modal');
+const cardInfoContent = $('#card-info-content');
+const cardInfoAction = $<HTMLButtonElement>('#card-info-action');
+const cardInfoClose = $<HTMLButtonElement>('#card-info-close');
 const presetList = $('#preset-list');
 const difficultyPicker = $('#difficulty-picker');
 const avgCostEl = $('#avg-cost');
@@ -100,6 +107,15 @@ const deckNote = $('#deck-note');
 const startBattleBtn = $<HTMLButtonElement>('#start-battle');
 const handEl = $('#hand');
 const nextCardEl = $('#next-card');
+const deployHint = $('#deploy-hint');
+const battleClock = $('#battle-clock');
+const titleDeckPreview = $('#title-deck-preview');
+const titleAvg = $('#title-avg');
+const titleDeckCount = $('#title-deck-count');
+const playerLevel = $('#player-level');
+const playerArena = $('#player-arena');
+const playerArenaBig = $('#player-arena-big');
+const playerWinrate = $('#player-winrate');
 const toastEl = $('#toast');
 const noticeEl = $('#notice');
 const countdownEl = $('#countdown');
@@ -115,6 +131,9 @@ let game: Game;
 let currentScreen: ScreenName = 'title';
 let deck: string[] = storedDeck;
 let enemyDeck: string[] = ENEMY_DECKS[0];
+let cardFilter: 'all' | 'troop' | 'building' | 'spell' = 'all';
+let detailCardId = deck[0] ?? CARDS[0].id;
+let cardInfoCardId = '';
 let handSignature = '';
 let handCardEls: HTMLButtonElement[] = [];
 let toastTimer = 0;
@@ -125,7 +144,7 @@ let lastResult: MatchResult | null = null;
 
 // ---------------------------------------------------------------- bootstrap
 async function boot(): Promise<void> {
-  $('#build-tag').textContent = 'BUILD 2026.12 · v1';
+  $('#build-tag').textContent = 'BUILD 2026.12 · v17';
   renderTitleStats();
   bindUI();
   bindKeyboard();
@@ -154,14 +173,50 @@ async function boot(): Promise<void> {
   }
 }
 
+function arenaNameFor(wins: number): string {
+  if (wins >= 30) return '传奇竞技场';
+  if (wins >= 15) return '皇家竞技场 III';
+  if (wins >= 5) return '皇家竞技场 II';
+  return '皇家竞技场 I';
+}
+
 function renderTitleStats(): void {
   $('#stat-games').textContent = String(stats.games);
   $('#stat-record').textContent = `${stats.wins} / ${stats.losses} / ${stats.draws}`;
   $('#stat-streak').textContent = String(stats.bestStreak);
+  const level = 1 + Math.floor(stats.games / 5);
+  const arena = arenaNameFor(stats.wins);
+  playerLevel.textContent = String(level);
+  playerArena.textContent = arena;
+  playerArenaBig.textContent = arena;
+  playerWinrate.textContent = stats.games > 0 ? `${Math.round((stats.wins / stats.games) * 100)}%` : '—';
+  renderTitleDeck();
+}
+
+function renderTitleDeck(): void {
+  titleAvg.textContent = averageCost(deck).toFixed(1);
+  titleDeckCount.textContent = String(deck.length);
+  titleDeckPreview.innerHTML = '';
+  for (let i = 0; i < 8; i += 1) {
+    const id = deck[i];
+    const slot = document.createElement('span');
+    if (!id) {
+      slot.className = 'mini-card empty';
+      titleDeckPreview.appendChild(slot);
+      continue;
+    }
+    const card = cardById(id);
+    slot.className = `mini-card rarity-${card.rarity}`;
+    slot.style.setProperty('--rarity', RARITY_COLOR[card.rarity]);
+    slot.title = `${card.name} · ${card.cost} 圣水`;
+    slot.innerHTML = `<img src="${card.icon}" alt="" draggable="false"><i>${card.cost}</i>`;
+    titleDeckPreview.appendChild(slot);
+  }
 }
 
 // ---------------------------------------------------------------- navigation
 function showScreen(name: ScreenName): void {
+  if (!cardInfoModal.hidden) closeCardInfo();
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   currentScreen = name;
   document.body.classList.toggle('in-battle', name === 'battle');
@@ -180,6 +235,7 @@ function showScreen(name: ScreenName): void {
     pauseModal.hidden = true;
     if (game) game.paused = false;
     document.body.classList.remove('placing');
+    deployHint.hidden = true;
   }
 }
 
@@ -190,6 +246,7 @@ function openDeck(): void {
 
 // ---------------------------------------------------------------- deck UI
 function renderDeck(): void {
+  if (cardDetail.parentElement !== cardDetailSlot) cardDetailSlot.appendChild(cardDetail);
   deckSlots.innerHTML = '';
   for (let i = 0; i < 8; i += 1) {
     const id = deck[i];
@@ -198,21 +255,45 @@ function renderDeck(): void {
       const el = cardElement(card, { slot: true });
       el.dataset.slot = String(i);
       el.title = '点击移出卡组';
+      el.addEventListener('mouseenter', () => {
+        detailCardId = card.id;
+        renderCardDetail(card);
+      });
+      el.addEventListener('focus', () => {
+        detailCardId = card.id;
+        renderCardDetail(card);
+      });
       deckSlots.appendChild(el);
     } else {
       const empty = document.createElement('div');
       empty.className = 'slot-empty';
+      empty.title = `槽位 ${i + 1}`;
       empty.textContent = `槽位 ${i + 1}`;
       deckSlots.appendChild(empty);
     }
   }
+  $('#deck-count').textContent = `${deck.length}/8`;
 
   cardCollection.innerHTML = '';
-  for (const card of CARDS) {
+  const visible = CARDS.filter((card) => cardFilter === 'all' || card.kind === cardFilter);
+  for (const card of visible) {
     const el = cardElement(card, { inDeck: deck.includes(card.id) });
     el.dataset.cardId = card.id;
     el.title = `${card.desc}\n点击${deck.includes(card.id) ? '移出' : '加入'}卡组`;
+    el.addEventListener('mouseenter', () => {
+      detailCardId = card.id;
+      renderCardDetail(card);
+    });
+    el.addEventListener('focus', () => {
+      detailCardId = card.id;
+      renderCardDetail(card);
+    });
     cardCollection.appendChild(el);
+  }
+  for (const btn of cardFilters.querySelectorAll<HTMLButtonElement>('button')) {
+    const active = btn.dataset.filter === cardFilter;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
   }
 
   presetList.innerHTML = '';
@@ -229,13 +310,95 @@ function renderDeck(): void {
     presetList.appendChild(btn);
   }
 
-  avgCostEl.textContent = averageCost(deck).toFixed(1);
+  const avg = averageCost(deck);
+  avgCostEl.textContent = avg.toFixed(1);
   const ready = deck.length === 8;
   startBattleBtn.disabled = !ready;
   startBattleBtn.style.opacity = ready ? '1' : '.5';
-  deckNote.textContent = ready ? `卡组就绪 · 平均 ${averageCost(deck).toFixed(1)} 圣水` : `还需选择 ${8 - deck.length} 张卡牌`;
+  deckNote.textContent = ready ? `卡组就绪 · 平均 ${avg.toFixed(1)} 圣水` : `还需选择 ${8 - deck.length} 张卡牌`;
   $('#collection-count').textContent = String(CARDS.length);
+  const detail = cardById(detailCardId) ?? cardById(deck[0] ?? CARDS[0].id);
+  if (detail) renderCardDetail(detail);
+  renderTitleDeck();
   applyDifficultyUI();
+}
+
+function kindLabel(kind: CardDef['kind']): string {
+  if (kind === 'building') return '建筑';
+  if (kind === 'spell') return '法术';
+  return '部队';
+}
+
+function targetLabel(targets?: CardDef['targets']): string {
+  if (targets === 'all') return '空中 / 地面';
+  if (targets === 'buildings') return '仅建筑';
+  return '仅地面';
+}
+
+function formatRange(range?: number): string {
+  if (range === undefined) return '—';
+  return range > 1.5 ? `${range.toFixed(1)} 格` : '近战';
+}
+
+function cardDetailMarkup(card: CardDef): string {
+  const rarityColor = RARITY_COLOR[card.rarity];
+  const stats: [string, string][] = [];
+  if (card.kind === 'spell' && card.spell) {
+    stats.push(['范围', `${card.spell.radius.toFixed(1)} 格`]);
+    stats.push(['法术伤害', String(card.spell.damage)]);
+    stats.push(['落地延迟', `${card.spell.delay.toFixed(1)} 秒`]);
+    stats.push(['塔伤害', `${Math.round(card.spell.towerMultiplier * 100)}%`]);
+    if (card.spell.stun) stats.push(['眩晕', `${card.spell.stun.toFixed(1)} 秒`]);
+  } else {
+    if (card.hp !== undefined) stats.push(['生命', String(card.hp)]);
+    if (card.dmg !== undefined) stats.push(['伤害', String(card.dmg)]);
+    if (card.hitSpeed !== undefined) stats.push(['攻速', `${card.hitSpeed.toFixed(1)} 秒`]);
+    if (card.range !== undefined) stats.push(['射程', formatRange(card.range)]);
+    if (card.speed !== undefined) stats.push(['移速', `${card.speed.toFixed(1)} 格/秒`]);
+    if (card.count && card.count > 1) stats.push(['数量', `× ${card.count}`]);
+    if (card.targets) stats.push(['目标', targetLabel(card.targets)]);
+    if (card.deployTime !== undefined) stats.push(['部署', `${card.deployTime.toFixed(1)} 秒`]);
+    if (card.lifetime !== undefined) stats.push(['持续', `${card.lifetime.toFixed(0)} 秒`]);
+  }
+  return `
+    <div class="detail-hero" style="--detail-rarity:${rarityColor}">
+      <div class="detail-art"><img src="${card.icon}" alt="" draggable="false"></div>
+      <div class="detail-meta">
+        <span class="detail-rarity">${RARITY_LABEL[card.rarity]} · ${kindLabel(card.kind)}</span>
+        <div class="detail-name"><h3>${card.name}</h3><i>◈ ${card.cost}</i></div>
+        <span class="detail-kind">${deck.includes(card.id) ? '已加入当前卡组' : '未加入当前卡组'}</span>
+      </div>
+    </div>
+    <p class="detail-desc">${card.desc}</p>
+    <div class="detail-stats">
+      ${stats.map(([label, value]) => `<div class="detail-stat"><span>${label}</span><b>${value}</b></div>`).join('')}
+    </div>
+  `;
+}
+
+function renderCardDetail(card: CardDef): void {
+  detailCardId = card.id;
+  cardDetail.innerHTML = cardDetailMarkup(card);
+}
+
+function isMobileDeck(): boolean {
+  return window.matchMedia('(max-width: 720px)').matches;
+}
+
+function openCardInfo(card: CardDef): void {
+  cardInfoCardId = card.id;
+  cardInfoContent.innerHTML = cardDetailMarkup(card);
+  const inDeck = deck.includes(card.id);
+  const full = !inDeck && deck.length >= 8;
+  cardInfoAction.textContent = inDeck ? '移出卡组' : full ? '卡组已满 · 先移出一张' : '加入卡组';
+  cardInfoAction.disabled = full;
+  cardInfoAction.style.opacity = full ? '.5' : '1';
+  cardInfoModal.hidden = false;
+}
+
+function closeCardInfo(): void {
+  cardInfoModal.hidden = true;
+  cardInfoCardId = '';
 }
 
 function toggleCard(id: string): void {
@@ -271,11 +434,15 @@ function cardElement(card: CardDef, opts: { hand?: boolean; slot?: boolean; sele
   if (opts.selected) btn.classList.add('is-selected');
   if (opts.inDeck) btn.classList.add('in-deck');
   btn.dataset.cardId = card.id;
+  btn.dataset.kind = card.kind;
   if (opts.index !== undefined) btn.dataset.index = String(opts.index);
+  btn.setAttribute('aria-label', `${card.name}，${card.cost} 圣水${opts.hand ? '，点击选择或拖动部署' : ''}`);
+  if (opts.hand) btn.title = `${card.name} · ${card.cost} 圣水\n点击选择，或拖动到战场部署`;
   btn.innerHTML = `
     <span class="cost">${card.cost}</span>
     ${opts.hand ? '' : `<span class="rarity">${RARITY_LABEL[card.rarity]}</span>`}
     <span class="art"><img src="${card.icon}" alt="" draggable="false"></span>
+    <span class="lvl">1</span>
     <span class="name">${card.name}</span>
     ${opts.hand ? `<span class="key">${(opts.index ?? 0) + 1}</span>` : ''}
   `;
@@ -295,6 +462,8 @@ function startBattle(): void {
   updateHud();
   updateHand(true);
   hideToast();
+  deployHint.hidden = true;
+  battleClock.classList.remove('urgent');
   countdownEl.hidden = false;
 }
 
@@ -346,10 +515,12 @@ function updateHand(force = false): void {
     el.classList.toggle('is-disabled', hud.elixir[0] < card.cost);
     el.classList.toggle('is-selected', hud.selected === i);
     el.addEventListener('click', () => {
+      if (el.dataset.dragged === '1') return;
       audio.unlock();
       game.selectCard(i);
       audio.play('click');
     });
+    bindHandDrag(el, i);
     handEl.appendChild(el);
     handCardEls.push(el);
   });
@@ -359,6 +530,54 @@ function updateHand(force = false): void {
     el.style.pointerEvents = 'none';
     nextCardEl.appendChild(el);
   }
+}
+
+/**
+ * Drag-to-deploy, matching the original game's "pick up a card and drop it on
+ * the arena" interaction. A normal click still selects the card for tap-to-place.
+ */
+function bindHandDrag(el: HTMLButtonElement, index: number): void {
+  let startX = 0;
+  let startY = 0;
+  let moved = false;
+  let active = false;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    moved = false;
+    active = true;
+    try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!active) return;
+    if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+      moved = true;
+      audio.unlock();
+      if (game.getHud().selected !== index) game.selectCard(index);
+      document.body.classList.add('dragging-card');
+      audio.play('click');
+    }
+    if (!moved) return;
+    e.preventDefault();
+    game.dragTo(e.clientX, e.clientY);
+  });
+  const finish = (e: PointerEvent, cancelled: boolean) => {
+    if (!active) return;
+    active = false;
+    try { el.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (!moved) return;
+    document.body.classList.remove('dragging-card');
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const overHandUi = Boolean(under?.closest('.battle-bottom, .battle-top, .pause-float, .battle-notice, .countdown'));
+    if (!cancelled && !overHandUi) game.dropAt(e.clientX, e.clientY);
+    game.clearSelection();
+    el.dataset.dragged = '1';
+    window.setTimeout(() => { delete el.dataset.dragged; }, 70);
+    moved = false;
+  };
+  el.addEventListener('pointerup', (e) => finish(e, false));
+  el.addEventListener('pointercancel', (e) => finish(e, true));
 }
 
 function updateHud(): void {
@@ -373,6 +592,7 @@ function updateHud(): void {
     : hud.phase === 'overtime' ? (rate === 3 ? '三倍圣水' : '加时赛')
     : rate === 2 ? '双倍圣水' : '常规时间';
   $('#phase-label').textContent = label;
+  battleClock.classList.toggle('urgent', (hud.phase === 'normal' || hud.phase === 'overtime') && hud.timeLeft <= 30);
 
   const val = hud.elixir[0];
   $('#elixir-count').textContent = String(Math.floor(val));
@@ -395,11 +615,13 @@ function updateHud(): void {
   updateHand();
 }
 
+const CROWN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.6 4.3 7.6l4.5 3.7L12 4.3l3.2 7 4.5-3.7L21 18.6H3Z"/><path d="M5.2 20.2h13.6v1.5H5.2z"/></svg>';
+
 function setCrowns(el: HTMLElement, count: number): void {
   const key = `${count}`;
   if (el.dataset.count === key) return;
   el.dataset.count = key;
-  el.innerHTML = [0, 1, 2].map((i) => `<span class="crown${i < count ? ' filled' : ''}">♛</span>`).join('');
+  el.innerHTML = [0, 1, 2].map((i) => `<span class="crown${i < count ? ' filled' : ''}">${CROWN_SVG}</span>`).join('');
 }
 
 function showResult(result: MatchResult): void {
@@ -416,7 +638,7 @@ function showResult(result: MatchResult): void {
     resultTitle.textContent = '平局';
     resultCard.classList.add('draw');
   }
-  resultCrowns.innerHTML = [0, 1, 2].map((i) => `<span class="crown${i < result.crowns[0] ? ' filled' : ''}">♛</span>`).join('');
+  resultCrowns.innerHTML = [0, 1, 2].map((i) => `<span class="crown${i < result.crowns[0] ? ' filled' : ''}">${CROWN_SVG}</span>`).join('');
   resultReason.textContent = `你 ${result.crowns[0]} : ${result.crowns[1]} 对手 · ${result.reason}`;
   const mins = Math.floor(result.duration / 60);
   const secs = Math.floor(result.duration % 60);
@@ -447,6 +669,7 @@ function handleGameEvent(event: GameEvent): void {
       break;
     case 'selection':
       document.body.classList.toggle('placing', event.index >= 0);
+      deployHint.hidden = event.index < 0;
       if (event.index >= 0) hideToast();
       if (event.index < 0) updateHud();
       break;
@@ -546,7 +769,56 @@ function bindUI(): void {
 
   cardCollection.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-card-id]');
-    if (el?.dataset.cardId) toggleCard(el.dataset.cardId);
+    if (!el?.dataset.cardId) return;
+    const card = cardById(el.dataset.cardId);
+    if (isMobileDeck()) {
+      openCardInfo(card);
+      audio.play('click');
+      return;
+    }
+    detailCardId = el.dataset.cardId;
+    renderCardDetail(card);
+    toggleCard(el.dataset.cardId);
+  });
+
+  cardInfoClose.addEventListener('click', () => {
+    closeCardInfo();
+    audio.play('click');
+  });
+  cardInfoModal.addEventListener('click', (e) => {
+    if (e.target === cardInfoModal) closeCardInfo();
+  });
+  cardInfoAction.addEventListener('click', () => {
+    const card = cardInfoCardId ? cardById(cardInfoCardId) : null;
+    if (!card) return;
+    if (!deck.includes(card.id) && deck.length >= 8) {
+      showToast('卡组已满，先移出一张卡牌');
+      return;
+    }
+    toggleCard(card.id);
+    closeCardInfo();
+    audio.play('click');
+  });
+
+  cardFilters.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
+    if (!btn) return;
+    cardFilter = (btn.dataset.filter as typeof cardFilter) ?? 'all';
+    renderDeck();
+    audio.play('click');
+  });
+
+  $('#random-deck').addEventListener('click', () => {
+    const pool = [...CARDS];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    deck = pool.slice(0, 8).map((card) => card.id);
+    detailCardId = deck[0];
+    persistDeck();
+    renderDeck();
+    audio.play('click');
   });
 
   difficultyPicker.addEventListener('click', (e) => {
@@ -629,6 +901,10 @@ function bindUI(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !location.search.includes('nopause') && currentScreen === 'battle' && game && (game.phase === 'normal' || game.phase === 'overtime')) pauseGame();
   });
+
+  window.addEventListener('resize', () => {
+    if (currentScreen === 'deck') renderDeck();
+  });
 }
 
 function applyToggle(btn: HTMLButtonElement, on: boolean): void {
@@ -647,6 +923,7 @@ function bindKeyboard(): void {
     if (e.repeat) return;
     audio.unlock();
     if (e.key === 'Escape') {
+      if (!cardInfoModal.hidden) { closeCardInfo(); return; }
       if (!pauseModal.hidden) { resumeGame(); return; }
       if (currentScreen === 'result') { quitBattleToMenu(); return; }
       if (currentScreen === 'battle') {

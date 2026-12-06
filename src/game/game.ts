@@ -440,6 +440,47 @@ export class Game implements BattleContext {
     this.tryPlaySelected();
   }
 
+  /** Update the placement ghost while a hand card is being dragged. */
+  dragTo(clientX: number, clientY: number): boolean {
+    if (this.selected < 0) return false;
+    const p = this.arena.screenToArena(clientX, clientY);
+    if (!p) {
+      this.pointer = null;
+      this.updateGhost();
+      return false;
+    }
+    this.pointer = p;
+    this.updateGhost();
+    return true;
+  }
+
+  /** Drop the currently selected card at a screen position. */
+  dropAt(clientX: number, clientY: number): boolean {
+    if (this.selected < 0) return false;
+    const card = cardById(this.hand[0][this.selected]);
+    const p = this.arena.screenToArena(clientX, clientY);
+    if (!p) {
+      this.emit({ type: 'toast', text: card.kind === 'spell' ? '请在竞技场内释放' : '只能部署在我方半场' });
+      this.audio.play('click');
+      return false;
+    }
+    this.pointer = p;
+    if (this.elixir[0] < card.cost) {
+      this.emit({ type: 'toast', text: '圣水不足' });
+      this.audio.play('click');
+      return false;
+    }
+    if (!this.canDeploy(card, 0, p.x, p.z)) {
+      this.emit({ type: 'toast', text: card.kind === 'spell' ? '请在竞技场内释放' : '只能部署在我方半场' });
+      this.audio.play('click');
+      return false;
+    }
+    const ok = this.playCard(0, this.selected, p.x, p.z);
+    if (ok) this.clearSelection();
+    else this.audio.play('click');
+    return ok;
+  }
+
   tryPlaySelected(): void {
     if (this.selected < 0) return;
     const card = cardById(this.hand[0][this.selected]);

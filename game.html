@@ -7,7 +7,7 @@
 <title>皇室战争 3D · 低模卡牌对战</title>
 <meta name="description" content="非官方低多边形同人复刻：八张卡组、圣水循环、双塔与国王塔、三分钟常规赛与加时赛。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 24h20l-1-11-4 4-2-9-3 7-3-7-2 9-4-4-1 11Z' fill='%23f4c44d'/%3E%3Crect x='5' y='25' width='22' height='4' rx='1' fill='%23b8862d'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="ui/game.css?v=14">
+<link rel="stylesheet" href="ui/game.css?v=25">
 <script>
   // 深链：?battle=1 可直接进入对战（调试用），先藏住菜单避免闪烁。
   if (new URLSearchParams(location.search).has('battle')) document.documentElement.classList.add('boot-battle');
@@ -41,37 +41,65 @@
       <p class="brand-sub">非官方低模同人复刻 · 八卡圣水对决</p>
     </header>
 
+    <div class="lobby-badge">
+      <div class="lb-avatar" aria-hidden="true">♛</div>
+      <div class="lb-copy">
+        <span class="lb-kicker">皇家挑战者</span>
+        <b>等级 <span id="player-level">1</span></b>
+      </div>
+      <span class="lb-arena" id="player-arena">皇家竞技场 I</span>
+    </div>
+
     <nav class="main-menu" id="main-menu" aria-label="主菜单">
-      <button class="menu-btn primary" data-action="play" data-autofocus>
+      <button class="menu-btn battle-cta" data-action="play" data-autofocus>
         <span class="mb-icon" aria-hidden="true">⚔</span>
         <span class="mb-text"><b>开始对战</b><small>三分钟 · 摧毁对方国王塔</small></span>
+        <span class="cta-arrow" aria-hidden="true">›</span>
       </button>
-      <button class="menu-btn" data-action="deck">
-        <span class="mb-icon" aria-hidden="true">🂠</span>
-        <span class="mb-text"><b>卡组</b><small>编辑你的八张出战卡牌</small></span>
+
+      <button class="deck-preview" data-action="deck" aria-label="编辑当前卡组">
+        <span class="dp-head">
+          <span>当前卡组 · <b id="title-deck-count">8</b>/8</span>
+          <span class="dp-right">
+            <span class="dp-avg"><i>◈</i><b id="title-avg">3.4</b></span>
+            <span class="dp-edit">编辑 ›</span>
+          </span>
+        </span>
+        <span class="dp-cards" id="title-deck-preview"></span>
       </button>
-      <button class="menu-btn" data-action="help">
-        <span class="mb-icon" aria-hidden="true">?</span>
-        <span class="mb-text"><b>玩法说明</b><small>圣水、皇冠与加时赛规则</small></span>
-      </button>
-      <button class="menu-btn" data-action="settings">
-        <span class="mb-icon" aria-hidden="true">⚙</span>
-        <span class="mb-text"><b>设置</b><small>音效、音乐与画质</small></span>
-      </button>
-      <button class="menu-btn ghost" data-action="quit">
-        <span class="mb-icon" aria-hidden="true">⏻</span>
-        <span class="mb-text"><b>退出游戏</b><small>返回游戏列表</small></span>
-      </button>
+
+      <div class="title-actions">
+        <button class="menu-btn small" data-action="help">
+          <span class="mb-icon" aria-hidden="true">?</span>
+          <span class="mb-text"><b>玩法</b><small>规则与操作</small></span>
+        </button>
+        <button class="menu-btn small" data-action="settings">
+          <span class="mb-icon" aria-hidden="true">⚙</span>
+          <span class="mb-text"><b>设置</b><small>音效与画质</small></span>
+        </button>
+        <button class="menu-btn small ghost" data-action="quit">
+          <span class="mb-icon" aria-hidden="true">⏻</span>
+          <span class="mb-text"><b>退出</b><small>返回列表</small></span>
+        </button>
+      </div>
     </nav>
 
     <aside class="title-aside">
+      <div class="arena-plate">
+        <span class="arena-crown" aria-hidden="true">♛</span>
+        <div>
+          <span class="arena-kicker">ARENA</span>
+          <b id="player-arena-big">皇家竞技场 I</b>
+        </div>
+      </div>
       <div class="profile-card">
-        <p class="pc-label">你的战绩</p>
+        <p class="pc-label">竞技场档案</p>
         <div class="pc-row"><span>总场次</span><b id="stat-games">0</b></div>
         <div class="pc-row"><span>胜 / 负 / 平</span><b id="stat-record">0 / 0 / 0</b></div>
-        <div class="pc-row"><span>最高连胜</span><b id="stat-streak">0</b></div>
+        <div class="pc-row"><span>胜率</span><b id="player-winrate">—</b></div>
+        <div class="pc-row"><span>最佳连胜</span><b id="stat-streak">0</b></div>
       </div>
-      <p class="title-tip">按 <kbd>1</kbd>–<kbd>4</kbd> 选卡，点击我方半场部署。</p>
+      <p class="title-tip">拖动卡牌到战场，或按 <kbd>1</kbd>–<kbd>4</kbd> 选卡后点击半场部署。</p>
     </aside>
   </div>
   <footer class="title-foot">
@@ -82,15 +110,22 @@
 
 <!-- ============================== 卡组页 ============================== -->
 <section class="screen screen-panel" id="screen-deck" hidden>
-  <header class="screen-head">
+  <header class="screen-head deck-head">
     <button class="btn ghost back-btn" data-back="title" aria-label="返回">← 返回</button>
     <div>
       <p class="kicker">BATTLE DECK</p>
       <h1>战斗卡组</h1>
+      <p class="head-note">八张卡牌 · 平均圣水越低，循环越快</p>
     </div>
-    <div class="avg-box">
-      <span>平均圣水</span>
-      <b id="avg-cost">3.4</b>
+    <div class="deck-head-stats">
+      <div class="avg-box">
+        <span>平均圣水</span>
+        <b id="avg-cost">3.4</b>
+      </div>
+      <div class="deck-count-box">
+        <span>卡组</span>
+        <b id="deck-count">8/8</b>
+      </div>
     </div>
   </header>
 
@@ -98,13 +133,28 @@
     <div class="deck-main">
       <div class="deck-slots" id="deck-slots" aria-label="已选卡牌"></div>
       <div class="collection-head">
-        <h2>卡牌收藏</h2>
-        <p>点击卡牌加入或移出卡组 · 共 <b id="collection-count">18</b> 张</p>
+        <div>
+          <p class="kicker">CARD COLLECTION</p>
+          <h2>卡牌收藏</h2>
+        </div>
+        <p>点击卡牌加入或移出卡组 · 共 <b id="collection-count">22</b> 张</p>
+      </div>
+      <div class="filter-tabs" id="card-filters" role="tablist" aria-label="卡牌筛选">
+        <button data-filter="all" class="active" role="tab">全部</button>
+        <button data-filter="troop" role="tab">部队</button>
+        <button data-filter="building" role="tab">建筑</button>
+        <button data-filter="spell" role="tab">法术</button>
       </div>
       <div class="card-collection" id="card-collection"></div>
     </div>
 
     <aside class="deck-side">
+      <div id="card-detail-slot"><div class="card-detail" id="card-detail"></div></div>
+      <div class="deck-side-actions">
+        <button class="btn ghost" id="random-deck">随机卡组</button>
+        <button class="btn ghost" id="clear-deck">清空卡组</button>
+      </div>
+
       <h2>预设卡组</h2>
       <div class="preset-list" id="preset-list"></div>
 
@@ -115,10 +165,17 @@
         <button data-diff="hard">困难</button>
       </div>
 
-      <div class="deck-side-note" id="deck-note">选满 8 张卡牌才能出战。</div>
-      <button class="btn primary big" id="start-battle">开始对战</button>
-      <button class="btn ghost" id="clear-deck">清空卡组</button>
     </aside>
+  </div>
+  <div class="deck-battle-bar">
+    <div class="dbb-copy">
+      <span class="dbb-kicker">BATTLE READY</span>
+      <b id="deck-note">选满 8 张卡牌才能出战。</b>
+    </div>
+    <button class="btn primary big battle-start" id="start-battle">
+      <span>开始对战</span>
+      <small>进入皇家竞技场</small>
+    </button>
   </div>
 </section>
 
@@ -140,7 +197,7 @@
     </article>
     <article class="help-card">
       <h2><i>3</i> 部署</h2>
-      <p>点击手牌（或按 <kbd>1</kbd>–<kbd>4</kbd>），再点击我方半场放下部队或建筑。法术可以落在竞技场任意位置。地面部队必须从左右两座桥过河。</p>
+      <p>拖动手牌到战场即可部署；也可以点击手牌（或按 <kbd>1</kbd>–<kbd>4</kbd>）后点击我方半场。法术可以落在竞技场任意位置。地面部队必须从左右两座桥过河。</p>
     </article>
     <article class="help-card">
       <h2><i>4</i> 卡牌循环</h2>
@@ -152,7 +209,7 @@
     </article>
     <article class="help-card">
       <h2><i>6</i> 操作</h2>
-      <p><kbd>1</kbd>–<kbd>4</kbd> 选卡 · 鼠标点击部署 · <kbd>Esc</kbd> 取消/暂停 · <kbd>P</kbd> 暂停 · 右键取消选卡。支持触屏点选。</p>
+      <p>拖动手牌部署 · <kbd>1</kbd>–<kbd>4</kbd> 选卡后点击部署 · <kbd>Esc</kbd> 取消/暂停 · <kbd>P</kbd> 暂停 · 右键取消选卡。支持触屏拖动与点选。</p>
     </article>
   </div>
 </section>
@@ -192,17 +249,25 @@
 <section class="screen battle-ui" id="screen-battle" hidden>
   <header class="battle-top">
     <div class="battle-side enemy">
-      <span class="side-name" id="enemy-name">红方 AI</span>
-      <div class="crown-row" id="enemy-crowns" aria-label="敌方皇冠"></div>
+      <span class="side-badge" aria-hidden="true">♛</span>
+      <div class="side-copy">
+        <span class="side-name" id="enemy-name">红方 AI</span>
+        <div class="crown-row" id="enemy-crowns" aria-label="敌方皇冠"></div>
+      </div>
     </div>
-    <div class="battle-clock">
+    <div class="battle-clock" id="battle-clock">
       <span class="phase-label" id="phase-label">常规时间</span>
-      <b id="timer">3:00</b>
-      <span class="elixir-rate" id="elixir-rate">×1</span>
+      <div class="clock-row">
+        <b id="timer">3:00</b>
+        <span class="elixir-rate" id="elixir-rate">×1</span>
+      </div>
     </div>
     <div class="battle-side player">
-      <span class="side-name">你</span>
-      <div class="crown-row" id="player-crowns" aria-label="我方皇冠"></div>
+      <span class="side-badge" aria-hidden="true">♛</span>
+      <div class="side-copy">
+        <span class="side-name">你</span>
+        <div class="crown-row" id="player-crowns" aria-label="我方皇冠"></div>
+      </div>
     </div>
   </header>
 
@@ -214,16 +279,26 @@
   <div class="countdown" id="countdown" hidden>3</div>
 
   <div class="battle-bottom">
-    <div class="elixir-wrap">
-      <div class="elixir-label"><span>圣水</span><b id="elixir-count">5</b></div>
+    <div class="elixir-row">
+      <div class="elixir-orb">
+        <span>圣水</span>
+        <b id="elixir-count">5</b>
+      </div>
       <div class="elixir-bar" id="elixir-bar">
         <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
       </div>
+      <span class="elixir-cap">10</span>
     </div>
-    <div class="hand" id="hand" aria-label="手牌"></div>
-    <div class="next-wrap">
-      <span>下一张</span>
-      <div class="next-card" id="next-card"></div>
+    <div class="hand-row">
+      <div class="next-wrap">
+        <span>下一张</span>
+        <div class="next-card" id="next-card"></div>
+      </div>
+      <div class="hand" id="hand" aria-label="手牌"></div>
+    </div>
+    <div class="deploy-hint" id="deploy-hint" hidden>
+      <b>选择部署位置</b>
+      <span>点击战场或拖动卡牌落下</span>
     </div>
   </div>
 </section>
@@ -255,12 +330,31 @@
   </div>
 </section>
 
+<div class="modal card-info-modal" id="card-info-modal" role="dialog" aria-modal="true" aria-label="卡牌详情" hidden>
+  <div class="card-info-sheet">
+    <button class="card-info-close" id="card-info-close" aria-label="关闭卡牌详情">×</button>
+    <div class="card-info-content" id="card-info-content"></div>
+    <button class="btn primary big" id="card-info-action">加入卡组</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 <div class="screen-flash" id="flash" aria-hidden="true"></div>
 
-<script type="module" src="demo/game.js?v=21"></script>
+<script type="module" src="demo/game.js?v=32"></script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
 
 
 
