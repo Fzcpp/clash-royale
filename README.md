@@ -1,6 +1,6 @@
 # 皇室战争 3D · LOWPOLY CLASH
 
-非官方、非商业的低多边形同人复刻，用 three.js 和 Forma 手工搭建的 3D 竞技场，在浏览器里还原《皇室战争》最核心的八卡圣水对决。
+非官方、非商业的低多边形同人复刻，用 three.js 和 Sculta 手工搭建的 3D 竞技场，在浏览器里还原《皇室战争》最核心的八卡圣水对决。
 
 ## 玩法
 
@@ -40,7 +40,7 @@ python -m http.server 8765 --bind 127.0.0.1
 ## 技术
 
 - TypeScript + three.js 0.160（已打包，运行时无外部依赖）+ 原生 DOM/CSS。
-- 所有角色、塔、桥、树木、法术图标均由 [`Forma`](https://www.npmjs.com/package/forma-3d) 参数化生成：
+- 所有角色、塔、桥、树木、法术图标均由 [`Sculta`](https://github.com/wrong-nebula/sculta) 参数化生成：
   - 源文件：`assets/models/src/*.forma`
   - 生成脚本：`assets/scripts/gen_models.py` → `build_models.py` → `build_icons.py`
   - 运行时：`assets/models/generated/*.glb`，程序化关节动画。
@@ -63,7 +63,7 @@ clash-royale/
 │  ├─ game/effects.ts        粒子与爆炸
 │  ├─ game/audio.ts          合成音效
 │  └─ main.ts                界面与输入
-├─ assets/models/src/        Forma 模型源文件
+├─ assets/models/src/        Sculta 模型源文件
 ├─ assets/models/generated/  导出的 GLB（提交）
 ├─ assets/models/icons/      卡牌图标（提交）
 ├─ tools/stage-site.mjs      暂存脚本
@@ -73,7 +73,7 @@ clash-royale/
 ## 素材与版权
 
 - 本项目是《部落冲突：皇室战争》（Supercell）的非官方同人复刻，与 Supercell 无任何关联。
-- 不使用原作的美术、模型、音效或反编译资源；所有 3D 模型由本仓库的 Forma 脚本原创生成，UI 由 CSS 手写，音效由 WebAudio 合成。
+- 不使用原作的美术、模型、音效或反编译资源；所有 3D 模型由本仓库的 Sculta 脚本原创生成，UI 由 CSS 手写，音效由 WebAudio 合成。
 - 卡牌名称与玩法规则仅用于致敬与说明。若权利方要求，停止分发即可。
 
 ## License

@@ -38,7 +38,7 @@
 
 ## 资产生成
 
-- 所有 3D 模型都在 `assets/models/src/*.forma`；由 `assets/scripts/gen_models.py` 生成这些 forma 源文件，再用 `assets/scripts/build_models.py` 调用全局 `forma` 导出 GLB 到 `assets/models/generated/`。
+- 所有 3D 模型都在 `assets/models/src/*.forma`；由 `assets/scripts/gen_models.py` 生成这些 Sculta 源文件，再用 `assets/scripts/build_models.py` 调用全局 `sculta` 导出 GLB 到 `assets/models/generated/`。
 - 图标由 `assets/scripts/build_icons.py` 把 `assets/models/previews/*.png` 去背裁切成 `assets/models/icons/*.png`。
 - 角色部件命名约定：`torso` / `head` / `arm_l` / `arm_r` / `leg_l` / `leg_r` / `wing_l` / `wing_r` / `weapon_*` / `shield*`。`UnitRig` 依赖这些名字自动找关节枢轴；改模型时保持命名。
 - 材质名 `team` 会被运行时按阵营染成蓝/红。塔顶、旗帜、披风等阵营色部件务必用 `team` 材质。

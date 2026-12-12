@@ -3,7 +3,7 @@
 
 Every character is built from named parts so the runtime can rebuild a simple
 procedural rig (torso / head / arms / legs / wings).  All coordinates are metres,
-Z-up in Forma; the glTF exporter converts to Y-up for three.js.
+Z-up in Sculta; the glTF exporter converts to Y-up for three.js.
 
 Run:  python assets/scripts/gen_models.py
 Then: python assets/scripts/build_models.py
@@ -848,7 +848,7 @@ def main():
         cannon, princess_tower, king_tower, arena_tower, tree, bush, rock, bridge, torch, fireball, arrows, zap,
     ]:
         fn()
-    print(f"wrote {len(list(SRC.glob('*.forma')))} forma files to {SRC}")
+    print(f"wrote {len(list(SRC.glob('*.forma')))} Sculta source files to {SRC}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile every .forma character / tower / prop into a GLB and preview PNG."""
+"""Compile every .forma (Sculta source) character / tower / prop into a GLB and preview PNG."""
 
 from __future__ import annotations
 
@@ -15,26 +15,26 @@ OUT = ROOT / "assets" / "models" / "generated"
 PREVIEW = ROOT / "assets" / "models" / "previews"
 
 
-def find_forma() -> str:
-    candidates = ["forma.cmd", "forma.exe", "forma"] if os.name == "nt" else ["forma"]
+def find_sculta() -> str:
+    candidates = ["sculta.cmd", "sculta.exe", "sculta"] if os.name == "nt" else ["sculta"]
     for name in candidates:
         path = shutil.which(name)
         if path:
             return path
-    raise SystemExit("forma not found on PATH")
+    raise SystemExit("sculta not found on PATH")
 
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     PREVIEW.mkdir(parents=True, exist_ok=True)
-    forma = find_forma()
+    sculta = find_sculta()
     files = sorted(SRC.glob("*.forma"))
     failed = []
     for f in files:
         glb = OUT / (f.stem + ".glb")
         png = PREVIEW / (f.stem + ".png")
         cmd = [
-            forma, "eval", "--strict", "--scene",
+            sculta, "eval", "--strict", "--scene",
             "--out", str(glb), "--render", str(png), "--view", "iso", str(f),
         ]
         result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")

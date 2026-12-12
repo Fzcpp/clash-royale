@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn Forma studio previews into transparent 256px card icons."""
+"""Turn Sculta studio previews into transparent 256px card icons."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def key_background(img: Image.Image) -> Image.Image:
     """Make the uniform studio backdrop transparent, keep soft contact shadow."""
     img = img.convert("RGBA")
     w, h = img.size
-    # Sample the four corners; Forma's preview backdrop is a near-white gradient.
+    # Sample the four corners; Sculta's preview backdrop is a near-white gradient.
     corners = [img.getpixel((2, 2)), img.getpixel((w - 3, 2)), img.getpixel((2, h - 3)), img.getpixel((w - 3, h - 3))]
     base = tuple(sum(c[i] for c in corners) / len(corners) for i in range(3))
     px = img.load()
