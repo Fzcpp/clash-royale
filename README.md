@@ -78,5 +78,5 @@ clash-royale/
 
 ## License
 
-代码以 MIT 发布；游戏玩法与名称的相关权利归 Supercell 所有。详见 `LICENSE`（如未附带，可视为 MIT）。
+代码按 **PolyForm Noncommercial License 1.0.0** 非商业许可发布（仅允许个人学习、研究及其他非商业用途，禁止任何商业用途；详见根目录 `LICENSE`）。此前已发布的旧版本曾以 MIT 授权，历史版本的既有授权不作追溯变更；游戏玩法、原作名称与相关知识产权归 Supercell 所有。
 
